@@ -106,7 +106,9 @@ class TestGetBestAssembly(HelperTestCase):
         # computed before #12: N50 10; "longest scaffold" 19 (an existing quirk: it also counts
         # the next header line); N count 4 (includes the N in each header, as fold|grep -c did).
         self.assertEqual(rows[1:], ["0\t25\t10\t19\t4", "1\t25\t10\t19\t4"])
-        self.assertFalse([d for d in os.listdir(self.work) if d.startswith("outputSpades")])
+        # The SPAdes folders are left for the pipeline's stage 2 to remove, best effort (#412).
+        self.assertEqual(sorted(d for d in os.listdir(self.work) if d.startswith("outputSpades")),
+                         ["outputSpades_25_0", "outputSpades_25_1"])
 
 
 class TestStage3Helpers(HelperTestCase):
