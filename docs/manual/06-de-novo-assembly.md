@@ -14,13 +14,16 @@ version of the genes that differ between strains.
 Each sample goes through six stages:
 
 1. **Clean reads.** Low-quality ends are trimmed, and poor or short reads are dropped.
-2. **De novo assembly.** SPAdes joins the reads into long pieces, called **scaffolds**. GRACy does this
+2. **De novo assembly.** SPAdes joins the reads into long pieces, called **contigs**. GRACy does this
    ten times, with 10% to 90% of the reads, because more reads don't always assemble better. It keeps
-   the best.
-3. **Scaffolding.** The pieces are put in order along the Merlin reference. Where two pieces don't meet,
-   GRACy looks for a published HCMV genome that your reads match there, and uses its sequence *only at
-   positions your own reads cover*. All other unknown bases are written as `N`.
-4. **First consensus.** The reads are aligned to the draft, and a base is changed where at least 2 reads
+   the best. (SPAdes writes them to a file called `scaffolds.fasta`, but they are contigs: nothing has
+   put them in order yet.)
+3. **Scaffolding.** The contigs are put in order and orientation along the Merlin reference, which makes
+   the **scaffold**. Where two contigs don't meet, GRACy looks for a published HCMV genome that your
+   reads match there, and uses its sequence *only at positions your own reads cover*. All other unknown
+   bases are written as `N`. A sample whose contigs supply fewer than 150,000 bases of the scaffold
+   [fails here](#too-little-of-the-genome-assembled): there is not enough of the genome to build on.
+4. **First consensus.** The reads are aligned to the scaffold, and a base is changed where at least 2 reads
    show another base and more reads show it than the current one. An insertion or deletion needs at least
    8 reads. This replaces anything borrowed in stage 3 that differs from your sample.
 5. **Refine assembly.** GRACy looks for **gaps**, which are stretches that fewer than 3 reads cover. It
@@ -260,8 +263,8 @@ Running a sample again replaces these files and the logs in its folder.
 | `merlin.conf` | A copy of the conf. |
 | `FAILED` | Only if the sample failed: why ([chapter 3](03-launching-and-the-gui.md#finding-out-why-a-sample-failed)). |
 | `1_cleanReads/` | The cleaned reads (`qualityFiltered_1.fq` and `_2.fq`), and the ones used for stage 2 (`merlin_hq_1.fastq` and `_2.fastq`). |
-| `2_spadesAssembly/` | The scaffolds (`scaffolds.fasta`), and a comparison of the ten assemblies (`assemblyStatistics.txt`). |
-| `3_scaffoldsOrientation/` | The draft genome, and a plot of the distance between read pairs (`insert_size_histogram.pdf`). |
+| `2_spadesAssembly/` | The contigs (`scaffolds.fasta`, despite the name), and a comparison of the ten assemblies (`assemblyStatistics.txt`). |
+| `3_scaffoldsOrientation/` | The scaffold (`finalScaffold.fasta`), and a plot of the distance between read pairs (`insert_size_histogram.pdf`). |
 | `4_createConsensus/` | The genome after the first consensus. |
 | `5_refineAssembly/` | The genome after closing gaps, and the gaps left open (`notRefined.txt`, empty if there are none). |
 | `6_createConsensus/` | The reads aligned to the genome (`dedupped.bam`), and the last corrections made to it (`output_filtered.vcf.gz`). |
@@ -492,7 +495,26 @@ The summary names the stage and the tool. The rest of the batch carries on. Comm
 - **Stage 2 or 3, and the `FAILED` file says `SPAdes ran out of memory`:** choose a higher **Memory limit
   (GB)**, if your computer has that much, and run the sample again.
 - **Input check:** a read file is damaged, cut short or compressed.
+- **Stage 3, and the reason mentions the bases of the scaffold:** too little of the genome assembled.
+  See below.
 - **Stage 2 or 3, for another reason:** often there are too few HCMV reads. Check the summary table from [reads
   filtering](04-reads-filtering.md#the-summary-table).
+
+### Too little of the genome assembled
+
+A sample whose contigs supply fewer than **150,000 bases** of the scaffold fails at stage 3 instead of
+delivering a short genome. It has no genome, a `FAILED` file saying why, and its intermediate files are
+kept so you can look.
+
+| In the summary | What it means |
+|:---|:---|
+| **only 41,697 bases of the scaffold come from the sample's contigs (at least 150,000 are needed to build an HCMV genome)** | The contigs that could be placed cover too little of the genome. Anything built on this would be mostly borrowed sequence and `N`. |
+| **none of the sample's contigs could be placed on the reference** | No contig was long enough to place at all, so there is no scaffold. `tools.log` has what the scaffolder said. |
+
+The figure counts only the bases your own contigs supplied — not the `N` between them, and not sequence
+borrowed from published genomes, which is added after the check. Usually the cause is too little HCMV in
+the reads: [reads filtering](04-reads-filtering.md#the-summary-table) reports how much, and
+[genotyping](05-genotyping.md#warnings) warns about a thin sample. The answer is normally to sequence
+the sample more deeply.
 
 [Chapter 10](10-troubleshooting.md) has more.
