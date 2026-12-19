@@ -754,6 +754,13 @@ def _final_consensus(s):
 			gapsWarning = gapreport.gaps_warning(len(gapLines)-1)
 			if gapsWarning not in ctx.warnings:
 				ctx.warnings.append(gapsWarning)
+		# Is the delivered genome much shorter than Merlin (#410)? Said first: it is the biggest thing wrong,
+		# and the end check below sees only 50 kb in from each end.
+		genomeLength = len(genomeends.read_fasta(ctx.genome))
+		ctx.warnings[:0] = genomeends.short_genome_warnings(genomeLength)
+		shortLines = genomeends.short_genome_lines(genomeLength)
+		if shortLines:
+			logFile.write("".join(shortLines)+"\n")
 		# Is either end of the delivered genome shorter than the reference's (a missing end)?
 		# Best effort: reported here, never fails the sample (#116).
 		endChecks = genomeends.check_ends(batch_dir+"/"+projectName+"_genome.fasta", runner)

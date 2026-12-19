@@ -98,15 +98,20 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
   that far. Stage 6 tries to rebuild each end, then checks the delivered genome against Merlin: an
   end more than 1,000 bp shorter than Merlin's is reported in `logFile.log` (#116). Not a
   gap: a gap is in the genome but poorly covered, a missing end isn't in the genome at all; and not
-  the under-100 bp edge taper, which is in the genome. (Not "truncated genome", "short end" or
-  "lost end".)
+  the under-100 bp edge taper, which is in the genome. A genome missing much more than an end is a
+  **short genome**. (Not "truncated genome", "short end" or "lost end".)
+- **Short genome**: a delivered genome under 90% of Merlin's length, counting every base, N included.
+  Published HCMV genomes, lab strains with known deletions among them, are all 94% or more, so a short
+  genome is missing sequence: at its ends, inside it, or both. Stage 6 warns of one with its length
+  (#410). Not a **missing end**, which the end check measures only within 50 kb of each end, though a
+  short genome often has one too. (Not "truncated genome" or "partial genome".)
 - **Duplicated region**: a region an assembled genome holds twice, in the same direction, which no virus
   does: in a mixed infection, usually one strain's version and then the other's. Stage 6 looks for
   one in the delivered genome and warns of a possible mixed infection (#282). Not one of HCMV's own
   repeats (TRL/IRL, IRS/TRS), and not the second copy in the opposite direction that laboratory strains
   such as AD169 really have. (Not "repeat region" or "repeat".)
 - **Warning**: something in a sample that completed which a person should check: a gap left open,
-  a missing end, an end that could not be checked, a duplicated region, low-coverage stretches, no
+  a short genome, a missing end, an end that could not be checked, a duplicated region, low-coverage stretches, no
   reads that match HCMV, too little coverage to genotype safely, SPAdes runs that failed, intermediate files that could not all
   be removed, or genes that are missing, pseudogenes, incomplete, shortened or frameshifted. An unwelcome result is a
   warning; a problem with the user's files is a failure (#289). A sample's warnings are listed in its

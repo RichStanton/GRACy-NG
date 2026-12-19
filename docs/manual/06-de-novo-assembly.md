@@ -321,6 +321,7 @@ short form of each warning, and the sample's `logFile.log` has the details.
 
 | In the summary | What it means |
 |:---|:---|
+| **genome 96,523 bp, 40% of Merlin's length** | The genome is less than 90% as long as Merlin (235,646 bp). Published HCMV genomes, lab strains with known deletions among them, are 94% or more, so sequence is missing, at the ends, inside the genome, or both. The missing-end figures beside it can't show all of it, because they reach only 50 kb in from each end. Don't use or submit it as a complete genome. Annotation will report many genes missing. Look at the reads filtering [coverage plot](04-reads-filtering.md#the-coverage-plot) and the gaps left open: the sample may need more reads. |
 | **1 gap left open** | A stretch that too few reads cover couldn't be closed. See below. |
 | **885 bases (0.4%) covered by fewer than 10 reads** | Those bases rest on little evidence, and some may be wrong. [See below](#low-coverage). |
 | **low coverage not checked** | GRACy couldn't count the reads over the finished genome. The log says why, and the masked copy and the list aren't there. |
@@ -340,7 +341,7 @@ kb in. A large missing end is measured too. If it still can't measure the end, t
 |:---|:---|
 | `about the expected length, but its last 12 kb or so doesn't match the reference` | The end is as long as it should be, but unlike Merlin. The strain may really differ there, or the assembly may be wrong there. |
 | `this part of the genome is arranged differently from the reference` | Near the end, the genome runs the opposite way to Merlin. Some strains have a segment the other way round. |
-| `no reference anchor found within 50 kb of the end` | Nothing near the end resembles Merlin. A very large stretch may be missing, or the genome may be very unlike Merlin there. |
+| `no reference anchor found within 50 kb of the end` | Nothing near the end resembles Merlin. A very large stretch may be missing, or the genome may be very unlike Merlin there. If the genome is also short (the warning above), a large stretch is missing. |
 
 The log says `first` instead of `last` for the 5' end. The size is rough, and includes the repeat at the
 end, which is between 1 and 3 kb long.

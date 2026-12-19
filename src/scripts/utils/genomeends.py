@@ -160,6 +160,39 @@ def _check_ends(genome_path, runner):
 
 HEADER = "WARNING! Genome ends shorter than the reference (Merlin):\n"
 
+# A **short genome** (#410): under this share of Merlin's length, every base counted, N included. Published
+# HCMV genomes, lab strains with known deletions among them, are 94% or more (the shortest of the 320 in
+# hcmv_genomes.fasta: Towne, 222,047 bp), so under 90% sequence is missing: at the ends, inside, or both.
+# The end check can't say so, reaching only DEEP_REACH in from each end.
+MERLIN_LENGTH = 235646
+SHORT_GENOME = 0.90
+
+
+def _short_share(genome_length):
+    """A short genome's share of Merlin's length, in whole percent rounded down (so one under the bar never
+    reads as 90%); None for a genome that isn't short."""
+    if genome_length >= SHORT_GENOME * MERLIN_LENGTH:
+        return None
+    return genome_length * 100 // MERLIN_LENGTH
+
+
+def short_genome_warnings(genome_length):
+    """The batch summary's phrase for a short genome, or []."""
+    share = _short_share(genome_length)
+    return [] if share is None else ["genome %s bp, %d%% of Merlin's length" % ("{:,}".format(genome_length), share)]
+
+
+def short_genome_lines(genome_length):
+    """logFile.log's block for a short genome, written before the end check's, or []."""
+    share = _short_share(genome_length)
+    if share is None:
+        return []
+    return ["WARNING! Genome much shorter than the reference (Merlin):\n",
+            "%s bp, %d%% of Merlin's %s bp (published genomes are 94%% or more)\n"
+            % ("{:,}".format(genome_length), share, "{:,}".format(MERLIN_LENGTH)),
+            "The end check below looks only %d kb in from each end, so sequence missing deeper inside, "
+            "or between the ends, is not in its figures.\n" % (DEEP_REACH // 1000)]
+
 
 def _line(check):
     if check.outcome == UNCHECKED:

@@ -109,8 +109,9 @@ the same inputs where you rely on them:
 - **The conf is read by its names**, so the order of its lines doesn't matter, and every conf is checked
   before anything runs. Paths can be relative to the conf's folder. Two samples with the same
   `Project_name` are refused.
-- **The genome comes with warnings**: gaps left open, with their positions in the genome; a missing end;
-  bases covered by fewer than 10 reads; and a region held twice, as in a mixed infection. A masked copy of
+- **The genome comes with warnings**: a genome much shorter than Merlin, with its length (upstream
+  delivered genomes of 94 kb without a word); gaps left open, with their positions in the genome; a missing
+  end; bases covered by fewer than 10 reads; and a region held twice, as in a mixed infection. A masked copy of
   the genome and a list of the poorly covered bases come with it.
 - **A missing end is rebuilt from the fill reads** too, not only the assembly reads.
 - **The memory setting is a limit**, called **Memory limit (GB)**. SPAdes keeps within it, and uses the
