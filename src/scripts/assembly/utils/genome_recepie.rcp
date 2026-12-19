@@ -1,5 +1,10 @@
 .references = genome
 .target = scaffolds
+# Ragout's largest block size sets the frame: smaller sizes only fill between contigs already placed,
+# so with the default 5000,500,100 a contig under 5 kb goes unplaced and a fragmented assembly loses
+# most of itself (#407, ADR-0015). HCMV is one ~235 kb chromosome against a close reference, so the
+# large-block protection against repeats is not needed.
+.blocks = 500,100
 
 genome.fasta = hcmv_genome.fasta
 scaffolds.fasta = ../2_spadesAssembly/scaffolds.fasta
