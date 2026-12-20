@@ -17,10 +17,10 @@ SHARE = 9, 10   # at least 9 bases in 10: kept as whole numbers, as 1 - 0.9 isn'
 MIN_LENGTH = 80
 
 
-def tail_length(seq):
-    """How many bases at the end of `seq` are a poly-G or poly-C tail: 0 if none."""
+def tail_length(seq, bases="GC"):
+    """How many bases at the end of `seq` are a poly-G or poly-C tail (or only a tail of `bases`): 0 if none."""
     best = 0
-    for base in "GC":
+    for base in bases:
         same = 0
         for length in range(1, len(seq) + 1):
             if seq[-length] == base:

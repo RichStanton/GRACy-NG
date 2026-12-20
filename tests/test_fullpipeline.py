@@ -370,6 +370,22 @@ class RunAll(Run):
                 lock = fh.read()
             self.assertIn("--- envs/%s.lock ---\n%s" % (env, lock), text)
 
+    def test_run_settings_records_poly_g_trimming(self):
+        # #417: the value used, and the reads filtering line says what it means.
+        self.sample("a")
+        self.run_all(poly_g="on")
+        with open(os.path.join(self.out, "run_settings.txt")) as fh:
+            text = fh.read()
+        self.assertIn("poly_g: on\n", text)
+        self.assertIn("reads filtering: host removal on, trimming (poly-G tails: on for every sample), "
+                      "deduplication and Merlin alignment on, recoding off\n", text)
+
+    def test_poly_g_auto_is_described_as_decided_per_sample(self):
+        self.sample("a")
+        self.run_all()
+        with open(os.path.join(self.out, "run_settings.txt")) as fh:
+            self.assertIn("trimming (poly-G tails: decided per sample, see each sample's log), ", fh.read())
+
     def test_the_log_says_where_each_sample_is(self):
         self.sample("a")
         self.run_all()
@@ -482,6 +498,12 @@ class TheRealStages(Run):
         self.assertEqual(self.sample_.filtered, (base + "_1.fastq", base + "_2.fastq"))
         self.assertEqual(self.sample_.deduplicated, (base + "_dd_1.fastq", base + "_dd_2.fastq"))
         self.assertEqual(self.sample_.statistics, ["10", "9"])
+
+    def test_reads_filtering_takes_the_poly_g_setting(self):
+        # #417: passed through as the adapters are; reads filtering decides with it.
+        with mock.patch.object(readsfilteringpipeline, "filter_one", self.one()):
+            self.call(fp.FILTERING, self.settings(poly_g="off"))
+        self.assertEqual(self.calls[0][0][2].poly_g, "off")
 
     def test_reads_filtering_without_host_removal(self):
         with mock.patch.object(readsfilteringpipeline, "filter_one", self.one()):

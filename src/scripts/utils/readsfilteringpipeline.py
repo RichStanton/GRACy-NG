@@ -31,6 +31,7 @@ from shellfree import average_depth, count_lines   # were `| awk` and `| wc -l` 
 from percent import format_percent   # summary percentages, rounded to 2 decimals (#75)
 from readpairs import get_prefix
 import batch
+import polygdecision
 
 
 # Length of the HCMV reference genome (bp), used to turn aligned breadth into a
@@ -66,6 +67,7 @@ class RunSettings:
 	scratch_dir: str            # the scratch folder: the pipeline works here, with relative paths
 	adapter1: str = ""          # both, or neither ("") to let trim_galore detect them (#288)
 	adapter2: str = ""
+	poly_g: str = "auto"        # poly-G trimming: "auto" (polygdecision decides per sample), "on" or "off" (#417)
 	bowtie_index: str = ""      # the host index's .rev.1.bt2 file, as chosen; the suffix is stripped
 	recoding_file: str = ""     # two tab-separated columns: file name, new file name
 
@@ -447,21 +449,25 @@ def _trimming(s):
 		if s.noReadsLeft:
 			s.log( "Skipped: no reads left")   # trim_galore fails on empty files (#289)
 		else:
+			# #417: GRACy decides poly-G trimming from the user's own read 1 (polygdecision), and --poly_g forces
+			# it, so Trim Galore's own detection never decides (#215: it switched on for a four-colour sample).
+			polyG = polygdecision.decide(s.dataset[0], s.settings.poly_g)
+			s.log("Poly-G trimming %s: %s" % ("on" if polyG.trim else "off", polyG.reason))
+			polyGOption = "--poly_g" if polyG.trim else "--no_poly_g"
 			s.log("Performing trim_galore")
 			if s.settings.adapter1 and s.settings.adapter2:   # both or neither: check_inputs
 				adpt1 = s.settings.adapter1
 				adpt2 = s.settings.adapter2
-				s.runner.run("trim_galore", "--paired", "--no_poly_g", "-a", adpt1, "-a2", adpt2, "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
+				s.runner.run("trim_galore", "--paired", polyGOption, "-a", adpt1, "-a2", adpt2, "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
 
 			else:
-				s.runner.run("trim_galore", "--paired", "--no_poly_g", "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
+				s.runner.run("trim_galore", "--paired", polyGOption, "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
 
 			s.log( "Done!")
 
 			os.replace("tempReads_140875_1_val_1.fq", "tempReads_140875_1.fastq")
 			os.replace("tempReads_140875_2_val_2.fq", "tempReads_140875_2.fastq")
-			# --no_poly_g (#215): Trim Galore 2.x's poly-G auto-detection switched on for a 4-colour MiSeq sample
-			# at 0.02% of reads, and cut real G runs. It writes a JSON report beside each text one.
+			# Trim Galore 2.x writes a JSON report beside each text one.
 			remove_files(*("tempReads_140875_%d.fastq_trimming_report.%s" % (m, ext) for m in (1, 2) for ext in ("txt", "json")))
 
 		s.log( "Calculating the number reads after trimming")

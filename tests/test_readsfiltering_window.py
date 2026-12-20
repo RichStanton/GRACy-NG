@@ -43,7 +43,8 @@ except Exception as exc:  # PyQt5 absent outside the app env (src/condaApp)
 INPUTS = ("runButton", "selectFilesButton", "numThreadsCombo", "humanReadsRemovalCheckbox",
           "adaptersTrimmingCheckbox", "sampleNameRecodingCheckbox", "readsDeduplicationCheckbox",
           "merlinReferenceAlignmentCheckbox", "adapter1Entry", "adapter2Entry", "recodingFileEntry",
-          "recodingButton", "outputFolderEntry", "outputFolderButton", "bowtieIndexEntry", "bowtieIndexButton")
+          "recodingButton", "outputFolderEntry", "outputFolderButton", "bowtieIndexEntry", "bowtieIndexButton",
+          "polyGCombo")
 
 
 @unittest.skipUnless(window is not None, "readsFilteringQt not importable: %s" % _IMPORT_ERR)
@@ -147,6 +148,18 @@ class TheWindowDelegates(WindowTestCase):
             deduplication=False, merlin_alignment=True, installation_directory=REPO + "/",
             scratch_dir="-", adapter1="AGATCGGAAGAGC", adapter2="AGATCGGAAGAGT",
             bowtie_index="/idx/human.rev.1.bt2", recoding_file=codes))
+
+    def test_poly_g_trimming_is_auto_unless_set(self):
+        # #417: auto lets GRACy decide per sample; On and Off force it.
+        self.assertEqual(self.ui.polyGCombo.currentText(), "Auto")
+        for text, value in (("Auto", "auto"), ("On", "on"), ("Off", "off")):
+            with self.subTest(text=text):
+                self.calls.clear()
+                self.select("a")
+                self.ui.outputFolderEntry.setText("results")
+                self.ui.polyGCombo.setCurrentText(text)
+                self.press_run()
+                self.assertEqual(self.calls[0][1].poly_g, value)
 
     def test_a_bad_input_shows_the_first_problem_and_starts_no_batch(self):
         self.select("a")

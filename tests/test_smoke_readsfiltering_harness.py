@@ -342,7 +342,7 @@ class DrivesThePipelineHeadless(unittest.TestCase):
             "threads": 4, "batch_dir": run_dir + "/output", "host_removal": True, "name_recoding": True,
             "trimming": True, "deduplication": True, "merlin_alignment": True,
             "installation_directory": str(REPO) + "/", "scratch_dir": run_dir + "/work",
-            "adapter1": "", "adapter2": "", "bowtie_index": run_dir + "/inputs/host.rev.1.bt2",
+            "adapter1": "", "adapter2": "", "poly_g": "auto", "bowtie_index": run_dir + "/inputs/host.rev.1.bt2",
             "recoding_file": run_dir + "/inputs/codes.txt"})
         self.assertEqual(seen["out"], run_dir + "/output")
         self.assertEqual(seen["qt"], [])
@@ -425,7 +425,7 @@ class ThroughTheWindow(unittest.TestCase):
             "threads": 4, "batch_dir": run_dir + "/output", "host_removal": True, "name_recoding": True,
             "trimming": True, "deduplication": True, "merlin_alignment": True,
             "installation_directory": str(REPO) + "/",
-            "adapter1": "", "adapter2": "", "bowtie_index": run_dir + "/inputs/host.rev.1.bt2",
+            "adapter1": "", "adapter2": "", "poly_g": "auto", "bowtie_index": run_dir + "/inputs/host.rev.1.bt2",
             "recoding_file": run_dir + "/inputs/recoding.tsv"})
         # The files are chosen through the window's own file dialog, given in reverse order, and the
         # window pairs them by name (#145), in read-1 path order: the reads folder before this

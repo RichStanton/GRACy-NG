@@ -25,6 +25,7 @@ Each sample goes through the steps you ticked, always in this order:
    *neither* of its reads matches the host.
 4. **Trimming.** Trim Galore removes the adapter sequence and the low-quality bases (below Phred 20) at
    the end of each read. If either read of a pair ends up shorter than 20 bases, the pair is dropped.
+   On a sample from a two-colour sequencer it also removes [poly-G tails](#poly-g-trimming).
 5. **Deduplication.** FastUniq compares the sequences of both reads. Where several pairs are identical,
    which usually means PCR copies of one DNA fragment, it keeps one.
 6. **Merlin alignment of the filtered reads**, and then of the deduplicated reads, to show what
@@ -113,6 +114,7 @@ Every task is unticked when the window opens. Tick the ones you want.
 | **Number of threads** | How many processor cores the alignments use, from 1 to 24. The other steps don't get faster with more. |
 | **Host reads removal** | Removes host reads. Needs the **Host reference bowtie2 index**. |
 | **Adapters trimming** | Trims adapters and low-quality ends. **Adapter 1** and **Adapter 2** are optional. |
+| **Poly-G trimming** | With **Adapters trimming**: Auto (the default) decides for each sample whether to trim [poly-G tails](#poly-g-trimming); On or Off for every sample. |
 | **Sample file name recoding** | Gives the samples new names. Needs the **Recoding file**. |
 | **Reads deduplication** | Removes duplicate pairs. |
 | **Merlin reference alignment** | Adds a [coverage plot](#the-coverage-plot) and the Merlin rows of the summary table. The reads themselves are the same with or without it. |
@@ -151,6 +153,36 @@ reads with no adapter, one of 5 bases removed 7% of the sequence. If you fill in
 too short, GRACy says so and runs nothing. With **Adapters trimming** unticked, both boxes are ignored.
 
 To see which adapter was used, search `<sample>_tools.log` for `Adapter:`.
+
+### Poly-G trimming
+
+A two-colour sequencer (NextSeq, NovaSeq, MiSeq i100) records a base it saw no signal for as a G. A read
+that runs past the end of its piece of DNA therefore ends in a run of Gs that isn't in the virus: a
+**poly-G tail**. A four-colour sequencer (MiSeq) can't produce one, and a run of Gs in its reads is real
+sequence. Trimming the tails off a two-colour sample's reads makes its genome more accurate. Trimming a
+four-colour sample's real G runs damages it.
+
+With **Auto**, GRACy decides for each sample:
+
+1. It reads the instrument from the first read name. A MiSeq (a name like `M00123`) is four-colour: no
+   trimming. A NextSeq (`NB…`, `VH…`) or a MiSeq i100 (`SH…`) is two-colour: the tails are trimmed.
+2. Any other name, including reads renamed by a public archive, goes to a count: the share of the first
+   million reads that end in a poly-G tail (at least 10 bases, at least 90% G). At 0.1% or more the tails
+   are trimmed. Four-colour samples we measured stayed under 0.04%; two-colour ones were at 0.28% or more.
+
+**On** and **Off** skip the decision and apply to every sample. Use them if you know better than the
+reads, for example for reads that were trimmed already and renamed, which can count under 0.1% even
+from a two-colour machine.
+
+Each sample's log says what was decided and why, for example:
+
+```
+Poly-G trimming on: two-colour sample (instrument VH00123)
+Poly-G trimming off: four-colour sample: instrument SRR1234567.1 not known, and 0.012% of the first 1,000,000 reads end in a poly-G tail (under 0.1%)
+```
+
+SNP calling always cuts the tails itself, whatever this setting
+([chapter 8](08-snp-calling.md#poly-g-tails)).
 
 ### Recoding file
 

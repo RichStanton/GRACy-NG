@@ -57,6 +57,7 @@ class RunSettings:
     memory_gb: int = 16            # assembly (SPAdes, read normalisation)
     adapter1: str = ""             # reads filtering: "" lets trim_galore detect the adapters
     adapter2: str = ""
+    poly_g: str = "auto"           # reads filtering's poly-G trimming: auto (decided per sample), on or off (#417)
     assembly_template: str = assemblyconf.DEFAULT_TEMPLATE   # the assembly settings every conf copies
     genotyping_db: object = None   # the k-mer database; None: the bundled one
 
@@ -138,7 +139,7 @@ def filtering_settings(settings, scratch_dir):
         threads=settings.threads, batch_dir=stage_dir(settings, FILTERING), host_removal=host is not None,
         name_recoding=False, trimming=True, deduplication=True, merlin_alignment=True,
         installation_directory=settings.installation_directory, scratch_dir=scratch_dir,
-        adapter1=settings.adapter1, adapter2=settings.adapter2,
+        adapter1=settings.adapter1, adapter2=settings.adapter2, poly_g=settings.poly_g,
         bowtie_index=(host + ".rev.1.bt2") if host is not None else "")
 
 
@@ -254,13 +255,18 @@ def _version(settings):
     return runrecord.gracy_version(settings.installation_directory, ENVS)
 
 
+# What each poly-G setting means, for run_settings.txt (#417).
+POLY_G_TEXT = {"auto": "decided per sample, see each sample's log", "on": "on for every sample",
+               "off": "off for every sample"}
+
+
 def write_run_settings(settings, command_line):
     """run_settings.txt: the command line, every value used, the GRACy commit and each env's lock."""
     lines = ["command line: %s" % command_line, "GRACy commit: %s" % runrecord.commit_text(_version(settings))]
     lines += ["%s: %s" % (key, value) for key, value in dataclasses.asdict(settings).items()]
     lines += ["genotyping database: %s" % settings.genotyping_db_path(),
-              "reads filtering: host removal %s, trimming, deduplication and Merlin alignment on, recoding off"
-              % ("on" if settings.host_index is not None else "off"),
+              "reads filtering: host removal %s, trimming (poly-G tails: %s), deduplication and Merlin alignment on, "
+              "recoding off" % ("on" if settings.host_index is not None else "off", POLY_G_TEXT[settings.poly_g]),
               "genotyping: minimum reads %d, minimum genotype share %s" % (GENOTYPING_MIN_READS, GENOTYPING_MIN_SHARE),
               "SNP calling: base quality %d, deduplication on; each sample's own genome and annotation"
               % SNP_BASE_QUALITY, ""]
@@ -283,7 +289,7 @@ def _what_decides_results(settings):
         host = {"path": os.path.abspath(host), "sizes": [
             os.path.getsize(host + end) if os.path.isfile(host + end) else None
             for end in (".1.bt2", ".rev.1.bt2", ".1.bt2l", ".rev.1.bt2l")]}
-    return {"host index": host, "adapters": [settings.adapter1, settings.adapter2],
+    return {"host index": host, "adapters": [settings.adapter1, settings.adapter2], "poly-G trimming": settings.poly_g,
             "genotyping database": runrecord.digest(settings.genotyping_db_path()),
             "assembly template": runrecord.digest(settings.assembly_template)}
 
@@ -305,6 +311,14 @@ def _settings_problems(old, settings):
     if old["adapters"] != new["adapters"]:
         problems.append("adapters differ from the run being resumed (%s; now %s)"
                         % (adapters_text(old["adapters"]), adapters_text(new["adapters"])))
+    if old.get("poly-G trimming", "off") != new["poly-G trimming"]:
+        if "poly-G trimming" in old:
+            problems.append("poly-G trimming differs from the run being resumed (%s; now %s)"
+                            % (old["poly-G trimming"], new["poly-G trimming"]))
+        else:   # a run started before #417 passed --no_poly_g for every sample
+            problems.append("poly-G trimming differs from the run being resumed (off: it was started before the "
+                            "setting, with poly-G trimming off; now %s). Add --poly-g off to carry it on"
+                            % new["poly-G trimming"])
     for what, path in (("genotyping database", settings.genotyping_db_path()),
                        ("assembly template", settings.assembly_template)):
         if new[what] is not None and old[what] != new[what]:   # None: can't be read, which check_inputs says

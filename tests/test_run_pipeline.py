@@ -63,6 +63,17 @@ class Main(unittest.TestCase):
         self.assertEqual(self.runs, [fp.RunSettings(reads_dir="raw", out_dir="results", host_index=None,
                                                     installation_directory=REPO + "/")])
 
+    def test_poly_g_trimming(self):
+        # #417: auto (the default) lets reads filtering decide per sample; on and off force it.
+        self.main("--reads", "raw", "--out", "results", "--no-host-removal")
+        self.assertEqual(self.runs[0].poly_g, "auto")
+        for value in ("auto", "on", "off"):
+            with self.subTest(value=value):
+                self.main("--reads", "raw", "--out", "results", "--no-host-removal", "--poly-g", value)
+                self.assertEqual(self.runs[0].poly_g, value)
+        self.assertEqual(self.main("--reads", "raw", "--out", "results", "--no-host-removal", "--poly-g", "yes"), 2)
+        self.assertEqual(self.runs, [])
+
     def test_host_removal_must_be_chosen(self):
         self.assertEqual(self.main("--reads", "raw", "--out", "results"), 2)
         self.assertIn("one of the arguments --host-index --no-host-removal is required", self.err)
