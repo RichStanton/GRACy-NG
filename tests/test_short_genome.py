@@ -69,7 +69,7 @@ class ADeliveredGenome(unittest.TestCase):
                  "The end check below looks only 50 kb in from each end, so sequence missing deeper inside, "
                  "or between the ends, is not in its figures.\n")
         self.assertIn(block, text)
-        self.assertLess(text.index(block), text.index("WARNING! Genome ends shorter than the reference"))
+        self.assertLess(text.index(block), text.index("WARNING! Genome ends unlike the reference"))
 
     def test_a_genome_of_ordinary_length_adds_nothing_to_the_log(self):
         self.assertNotIn("much shorter", self.stage6(235646))

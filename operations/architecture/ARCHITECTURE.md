@@ -938,13 +938,16 @@ display scale factor and sets Qt's scaling before a module's `QApplication` (see
 input FASTQ pair before any tool reads it, in every reads module (assembly, genotyping, reads
 filtering, SNP calling; stage `input check`). It's always on: it rejects compressed input, incomplete
 or malformed records, a file with no reads (#289) and mates with different record counts, and ignores trailing blank lines.
-`genomeends.py` (#116) checks the genome stage 6 delivers for a **missing end**. HCMV's ends are
+`genomeends.py` (#116) checks the genome stage 6 delivers for a **missing end** or an **overlong end**
+(#422). HCMV's ends are
 repeats, so it doesn't place them on Merlin directly: it matches unique 500 bp Merlin anchors, reaching
 10 kb inwards from each terminal repeat (TRL 1–1,324, TRS 233,109–235,646), with blastn (≥ 85%
 identity over ≥ 400 bp). The outermost anchor found gives the shortfall against Merlin. Over 1,000 bp
-is a missing end. When no anchor within 10 kb matches an end, it looks in to 50 kb, on both strands
+is a missing end; under −1,000 an overlong end, whose log line names the likely repeat (*c* before the 5'
+*a*, *b* after the 3' *a*) up to 3 kb and a different arrangement beyond (calibrated on the 320 published
+genomes: natural ones are within about 700 bp at either end). When no anchor within 10 kb matches an end, it looks in to 50 kb, on both strands
 (#309), and takes the outermost match: forward and over 1,000 bp short is a missing end; forward and about
-the expected length, reverse, or none at all are "could not check", each with its own reason in the log
+the expected length (or over 1,000 bp longer, which that far in can't be called overlong), reverse, or none at all are "could not check", each with its own reason in the log
 (both strands, because a forward-only search that deep gave false losses of 28–41 kb in genomes with a
 flipped segment). Its own WARNING block goes to `logFile.log`,
 apart from the gap warning. It's best effort: a check that can't run reports "could not check" and

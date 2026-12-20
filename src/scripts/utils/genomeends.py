@@ -1,4 +1,5 @@
-"""Check a sample genome's ends against the reference (Merlin) for a missing end (#116).
+"""Check a sample genome's ends against the reference (Merlin) for a missing end (#116) or an overlong end
+(#422).
 
 A **missing end** is sequence the reference has before the genome's first base or after its last:
 the genome starts later or ends earlier, because no assembled sequence reached that far. Stage 6
@@ -11,6 +12,12 @@ inwards, are matched in the genome with tolerance for strain differences. The ou
 found tells how much sequence the genome has beyond it; the **shortfall** is how much less that is
 than Merlin has. Ordinary strains differ by a few hundred bp (mostly *a*-sequence copies), so only a
 shortfall over THRESHOLD is a missing end.
+
+An **overlong end** is the opposite, a shortfall below -THRESHOLD: the genome has sequence beyond its
+terminal *a* that Merlin doesn't have there (#422). The assembly ran on into repeat sequence that belongs
+inside the genome, *c* at the 5' end (the path the virus has at the internal *b'-a'-c'* junction and where
+genome copies join end to end), *b* at the 3' end. Published genomes, apart from engineered ones and BAC
+clones opened elsewhere, are within about 700 bp of Merlin at either end.
 
 When no anchor within REACH matches, more than REACH may be missing, or the end may differ from Merlin.
 Then the check looks in to DEEP_REACH, for matches on either strand (#309), and takes the outermost:
@@ -36,13 +43,15 @@ REACH = 10000          # anchors cover this far inwards from each terminal repea
 DEEP_REACH = 50000     # ...and this far when none of those matches (#309)
 MIN_IDENTITY = 85.0    # a match is accepted at this % identity or more...
 MIN_MATCH = 400        # ...over at least this many bp of the anchor
-THRESHOLD = 1000       # a shortfall over this is a missing end
+THRESHOLD = 1000       # a shortfall over this is a missing end, under minus this an overlong end (#422)
+REPEAT_OVERRUN = 3000  # an overlong end up to this long is likely repeat run on past the terminal *a* (#422)
 
 COMPLETE = "complete"
 MISSING = "missing end"
+OVERLONG = "overlong end"
 UNCHECKED = "could not check"
 
-# end: "5'" or "3'"; outcome: COMPLETE, MISSING or UNCHECKED; shortfall: bp (None if unchecked);
+# end: "5'" or "3'"; outcome: COMPLETE, MISSING, OVERLONG or UNCHECKED; shortfall: bp (None if unchecked);
 # reference_position: the Merlin position of the genome's first (5') or last (3') base, if known.
 EndCheck = collections.namedtuple("EndCheck", "end outcome shortfall reference_position reason")
 
@@ -80,7 +89,7 @@ def _matches(runner, anchors, genome_path, workdir, both_strands=False):
 
 
 def _outcome(end, shortfall, reference_position):
-    outcome = MISSING if shortfall > THRESHOLD else COMPLETE
+    outcome = MISSING if shortfall > THRESHOLD else OVERLONG if shortfall < -THRESHOLD else COMPLETE
     return EndCheck(end, outcome, shortfall, reference_position, None)
 
 
@@ -114,9 +123,11 @@ def _deep_outcome(end, measured):
     shortfall, position, beyond = measured
     if shortfall > THRESHOLD:
         return _outcome(end, shortfall, position)
-    return EndCheck(end, UNCHECKED, None, None,
-                    "about the expected length, but its %s %d kb or so doesn't match the reference"
-                    % ("first" if end == "5'" else "last", max(1, round(beyond / 1000))))
+    # Longer or not, an end unlike Merlin for over 10 kb can't be diagnosed as an overlong end (#422).
+    length = ("about %d kb longer than expected, and" % max(1, round(-shortfall / 1000)) if shortfall < -THRESHOLD
+              else "about the expected length, but")
+    return EndCheck(end, UNCHECKED, None, None, "%s its %s %d kb or so doesn't match the reference"
+                    % (length, "first" if end == "5'" else "last", max(1, round(beyond / 1000))))
 
 
 def check_ends(genome_path, runner):
@@ -158,7 +169,7 @@ def _check_ends(genome_path, runner):
     return tuple(checks)
 
 
-HEADER = "WARNING! Genome ends shorter than the reference (Merlin):\n"
+HEADER = "WARNING! Genome ends unlike the reference (Merlin):\n"
 
 # A **short genome** (#410): under this share of Merlin's length, every base counted, N included. Published
 # HCMV genomes, lab strains with known deletions among them, are 94% or more (the shortest of the 320 in
@@ -194,12 +205,26 @@ def short_genome_lines(genome_length):
             "or between the ends, is not in its figures.\n" % (DEEP_REACH // 1000)]
 
 
+def _size(check):
+    """How far a missing or overlong end is from Merlin's, rounded to 100 bp: "1,700"."""
+    return "{:,}".format(round(abs(check.shortfall), -2))
+
+
 def _line(check):
     if check.outcome == UNCHECKED:
         return "%s end: %s (%s)\n" % (check.end, UNCHECKED, check.reason)
+    if check.outcome == OVERLONG:
+        where, repeat = (("before Merlin's start", "c repeat before") if check.end == "5'"
+                         else ("after Merlin's end", "b repeat after"))
+        if -check.shortfall <= REPEAT_OVERRUN:
+            why = "often %s the terminal a, which belongs inside the genome; check before submitting" % repeat
+        else:
+            why = ("more than the terminal repeat can account for; the genome may be arranged differently "
+                   "from the reference there")
+        return "%s end: %s, about %s bp %s (%s)\n" % (check.end, OVERLONG, _size(check), where, why)
     where = "starts" if check.end == "5'" else "ends"
     return "%s end: %s, about %s bp (genome %s at Merlin ~%s)\n" % (
-        check.end, MISSING, "{:,}".format(round(check.shortfall, -2)), where,
+        check.end, MISSING, _size(check), where,
         "{:,}".format(round(check.reference_position, -1)))
 
 
@@ -211,12 +236,14 @@ def warning_lines(checks):
 
 
 def summary_warnings(checks):
-    """The batch summary's phrases for the ends that aren't complete (#123): a missing end with its
-    size, an end that could not be checked as "not checked". [] when both ends are complete."""
+    """The batch summary's phrases for the ends that aren't complete (#123): a missing or overlong end
+    (#422) with its size, an end that could not be checked as "not checked". [] when both ends are complete."""
     phrases = []
     for c in checks:
         if c.outcome == MISSING:
-            phrases.append("%s missing end, about %s bp" % (c.end, "{:,}".format(round(c.shortfall, -2))))
+            phrases.append("%s missing end, about %s bp" % (c.end, _size(c)))
+        elif c.outcome == OVERLONG:
+            phrases.append("%s overlong end, about %s bp" % (c.end, _size(c)))
         elif c.outcome == UNCHECKED:
             phrases.append("%s end not checked" % c.end)
     return phrases

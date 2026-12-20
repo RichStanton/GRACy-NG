@@ -784,7 +784,8 @@ def _final_consensus(s):
 		shortLines = genomeends.short_genome_lines(genomeLength)
 		if shortLines:
 			logFile.write("".join(shortLines)+"\n")
-		# Is either end of the delivered genome shorter than the reference's (a missing end)?
+		# Is either end of the delivered genome shorter than the reference's (a missing end), or longer (an
+		# overlong end, #422)?
 		# Best effort: reported here, never fails the sample (#116).
 		endChecks = genomeends.check_ends(batch_dir+"/"+projectName+"_genome.fasta", runner)
 		endLines = genomeends.warning_lines(endChecks)
