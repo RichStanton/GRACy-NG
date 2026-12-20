@@ -6,14 +6,18 @@ pipeline and by the two helper scripts that run SPAdes (getBestAssembly.py, crea
 """
 
 import collections
+import errno
+import glob
 import os
 import re
+import shutil
 
 THREADS_PER_GB = 4      # with more, SPAdes' buffers for each thread don't fit, and it fails at once
 NORMALISATION_GB = 4    # normalize-by-median.py reserves all it is given; its counts are the same from 1 GB
 MIN_MEMORY_GB = 4
 
 FAILURES_FILE = "spadesFailures.txt"   # getBestAssembly.py's list for the pipeline, in the sample folder
+SPADES_OUTPUT = "outputSpades_*"       # getBestAssembly.py's SPAdes runs' folders, in the sample folder
 OUT_OF_MEMORY = "out of memory"
 
 # How SPAdes 4.2 says it ran out, in its spades.log. Every log has "Memory limit set to", so not that.
@@ -82,4 +86,27 @@ def spades_log_lines(runs, failures, memory_gb):
     lines += ["- {:,} read pairs, pass {}: {}\n".format(*f) for f in failures]
     if any(f.reason == OUT_OF_MEMORY for f in failures):
         lines.append(out_of_memory_advice(memory_gb) + "\n")
+    return lines
+
+
+def remove_spades_output():
+    """Remove getBestAssembly.py's SPAdes folders from the current (sample) folder, best effort (#412):
+    the assembly has been chosen, so a folder that can't be removed is left, never a failure. Return the
+    log lines for those left, or []."""
+    left = []
+    for folder in sorted(glob.glob(SPADES_OUTPUT)):
+        try:
+            shutil.rmtree(folder)
+        except OSError as exc:
+            left.append((folder, exc))
+    return not_removed_lines(left)
+
+
+def not_removed_lines(left):
+    """logFile.log's lines for the SPAdes folders left, each with why. "Directory not empty" is what NFS
+    gives when something still has a file in the folder open."""
+    lines = []
+    for folder, exc in left:
+        why = " (on NFS, a file something still has open)" if exc.errno == errno.ENOTEMPTY else ""
+        lines.append("WARNING! SPAdes output not all removed: %s: %s%s; remove it by hand\n" % (folder, exc, why))
     return lines

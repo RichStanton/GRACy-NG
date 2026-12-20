@@ -1,6 +1,5 @@
 import sys
 import os
-import glob
 import shutil
 from Bio import SeqIO
 
@@ -58,13 +57,14 @@ for b in range(2):
                 a, b+1, assemblylimits.OUT_OF_MEMORY if outOfMemory else "exit "+str(exc.returncode)))
         longestScaffold = 0
         if os.path.isfile("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") == True:
-            scaffoldsFile = open("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta")
-            line = scaffoldsFile.readline()
-            line = scaffoldsFile.readline()
-            longestScaffold += len(line)
-            while not line[0] == ">":
+            # Closed when read: on NFS an open file keeps its folder from being removed (#412).
+            with open("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") as scaffoldsFile:
+                line = scaffoldsFile.readline()
                 line = scaffoldsFile.readline()
                 longestScaffold += len(line)
+                while not line[0] == ">":
+                    line = scaffoldsFile.readline()
+                    longestScaffold += len(line)
 
             if longestScaffold > bestLength:
                 bestLength = longestScaffold
@@ -104,6 +104,7 @@ for b in range(2):
 
         
 
+outfile.close()
 print("The best assembly for N50 is in ",bestAssemblyN50)
 print("The best assembly for longest scaffold is in ",bestAssembly_length)
 if bestAssemblyN50 == "":
@@ -113,6 +114,5 @@ if bestAssemblyN50 == "":
     sys.exit(message)
 assemblylimits.write_spades_failures(runs, failures)
 shutil.copy(bestAssemblyN50, ".")
-for spadesDir in glob.glob("outputSpades*"):
-    shutil.rmtree(spadesDir)
+# The pipeline's stage 2 removes the outputSpades_* folders, best effort, and reports any it can't (#412).
 

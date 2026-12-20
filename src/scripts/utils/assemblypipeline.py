@@ -284,6 +284,11 @@ def _denovo_assembly(s):
 		shutil.move("scaffolds.fasta", "./2_spadesAssembly/scaffolds.fasta")
 		remove_files(assemblylimits.FAILURES_FILE, "numReads.txt", "subsample_1.fq", "subsample_2.fq", "null", "N50.txt")
 		shutil.move("assemblyStatistics.txt", "./2_spadesAssembly/assemblyStatistics.txt")
+		# SPAdes' folders, whatever "Leave intermediate files" says, as always; best effort (#412)
+		notRemoved = assemblylimits.remove_spades_output()
+		if notRemoved:
+			logFile.write("\n"+"".join(notRemoved)+"\n")
+			ctx.warnings.append(intermediates.NOT_ALL_REMOVED)
 
 		log("De novo assembly completed on sample "+projectName+"!!")
 		log("Normalising reads....")
@@ -883,7 +888,7 @@ def _run_sample(config, settings, log, ctx):
 	if not settings.keep_intermediate:
 		removed, warnings = intermediates.clean_up(ctx.sample_dir, projectName)
 		logFile.write(removed)
-		ctx.warnings += warnings   # for the batch summary (#123)
+		ctx.warnings += [w for w in warnings if w not in ctx.warnings]   # for the batch summary (#123); once, if stage 2 gave it too
 
 	log("\n\nAll processes completed on sample "+projectName+"!!\n")
 
