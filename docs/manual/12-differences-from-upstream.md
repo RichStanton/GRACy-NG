@@ -134,6 +134,18 @@ the same inputs where you rely on them:
   the start, upstream GRACy's gap filling could drop up to about 300 bases after it without a word. GRACy
   now notices, keeps the genome as it was before that gap filling, and logs it
   ([Gaps left open](06-de-novo-assembly.md#gaps-left-open)).
+- **A fragmented assembly now scaffolds across the whole genome.** The scaffolder works from synteny
+  blocks, and its largest block size sets the frame: contigs shorter than that are only ever fitted
+  *between* contigs already placed, never past the ends. Upstream GRACy left the default largest block
+  at 5,000 bases, so a sample whose contigs were mostly shorter lost most of itself — it delivered
+  genomes of 94-95 kb without a word, or stopped with the scaffolder's own error. GRACy now scaffolds
+  from 500- and 100-base blocks, and the same samples reach about Merlin's length.
+- **A sample with too little of the genome assembled fails, and says so.** Below 150,000 bases supplied
+  by the sample's own contigs there is nothing to build on, so the sample fails at stage 3 with a
+  message about itself ([Too little of the genome
+  assembled](06-de-novo-assembly.md#too-little-of-the-genome-assembled)). Upstream GRACy went on: in one
+  case it delivered a 185 kb genome of which 27 kb was `N`, in 127 pieces, with an empty annotation file
+  beside it, and reported none of that.
 - **Stage 3 runs gap filling once fewer.** Upstream GRACy also filled the gaps of its separate assembly of the
   middle of the genome, then used the unfilled copy anyway. That run is gone, so assembly is a little faster;
   the genome is the same, as stage 3's gap filling of the whole genome still gets those gaps.

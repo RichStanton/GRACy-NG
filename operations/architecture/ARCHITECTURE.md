@@ -61,6 +61,14 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
 - **Template conf**: a `.conf` whose settings are copied into each sample's conf when a batch's
   confs are created from read files; its `Project_name` and read paths are ignored. (Not "default
   conf" or "master conf".)
+- **Scaffold**: stage 3's result: the sample's contigs from de novo assembly, put in order and
+  orientation against the reference, with an N block standing for the unknown sequence between each
+  pair. Stages 4–6 make the genome from it. A scaffold with fewer than 150,000 known bases can't make
+  a genome, and the sample fails at stage 3 (#407). What stage 2 makes are contigs, though SPAdes
+  writes them to `scaffolds.fasta`. (Not "draft genome", "draft" or "main scaffold".)
+- **Known base**: a base in a scaffold or genome that is A, C, G or T, so neither N nor another
+  ambiguity code. A scaffold's known bases are the sequence the sample's own contigs supplied, before
+  gap filling adds sequence from published strains (#407). (Not "unambiguous base" or "non-N base".)
 - **Gap**: a stretch of a sample's genome that too few assembly reads cover; stage 5 (refine
   assembly) tries to close each one, except a gap within 3 kb of a genome end, which it reports
   without trying (the joiners need sequence on both sides). A gap is either **closed** (new sequence

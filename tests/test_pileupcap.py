@@ -121,7 +121,8 @@ class FirstConsensusLogsTheCap(unittest.TestCase):
         os.chdir(self.dir)
         os.makedirs("3_scaffoldsOrientation")
         with open("3_scaffoldsOrientation/finalScaffold.fasta", "w") as fh:
-            fh.write(">finalScaffold\n" + "A" * 30000 + "\n")
+            # About Merlin's length: stage 4 refuses a scaffold under 150,000 known bases (#407)
+            fh.write(">finalScaffold\n" + "A" * 235000 + "\n")
 
     def stage4(self, depths):
         import io

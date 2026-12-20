@@ -23,10 +23,11 @@ from Bio import SeqIO
 # GRACy's bundled conda bins must be on PATH before any tool runs (#33). See toolpath.py.
 from toolpath import ensure_tool_path
 # #12 / ADR-0004: tools fail loudly; a failed sample doesn't stop the batch.
-from toolrunner import ToolRunner, SampleLog, remove_files
+from toolrunner import ToolRunner, SampleLog, ToolError, remove_files
 # Each sample's reads are checked before any tool reads them (#86, ADR-0006).
 from fastqcheck import check_pair
 import assemblylimits
+import scaffoldcheck
 import qualityfilter
 import duplicatedregions
 import lowcoverage
@@ -344,7 +345,19 @@ def _scaffold(s):
 
 		log("*  Aligning contigs to reference")
 
-		runner.run("python3", "createCenterScaffold.py", projectName, installationDirectory, threads, s.settings.memory_gb)
+		try:
+			runner.run("python3", "createCenterScaffold.py", projectName, installationDirectory, threads, s.settings.memory_gb)
+		except ToolError as exc:
+			# Ragout placing no contig at all is this sample being too thin, not a tool fault, and it
+			# leaves no scaffold to measure: it fails as 0 known bases (#407). Its error stays in
+			# tools.log, and any other failure stays a plain ToolError.
+			if not scaffoldcheck.nothing_placed(exc):
+				raise
+			raise scaffoldcheck.ScaffoldTooShort(scaffoldcheck.too_short(0)) from exc
+		# The scaffold must hold enough of the sample's own sequence to build a genome from (#407,
+		# ADR-0015). Checked here, before gapPrediction.py fills its N blocks from published strains,
+		# which would count borrowed sequence as the sample's.
+		scaffoldcheck.check_scaffold("newFinalScaffold.fasta")
 		shutil.copy("newFinalScaffold.fasta", "longestScaffold.fasta")
 
 		log("*  Filling gaps from existing sequences")
@@ -396,6 +409,11 @@ def _first_consensus(s):
 		shutil.copy("./3_scaffoldsOrientation/finalScaffold.fasta", "./4_createConsensus")
 		shutil.copy(installationDirectory+"src/scripts/assembly/utils/extractSeqByRange.py", "./4_createConsensus")
 		os.chdir("4_createConsensus")
+
+		# The same floor as stage 3's, for a run with scaffolding switched off (#407, ADR-0015): the
+		# portions below are cut by fixed coordinates, so a short scaffold makes an empty one and
+		# bowtie2-build fails on it with nothing to say about the sample.
+		scaffoldcheck.check_scaffold("finalScaffold.fasta")
 
 		for seq_record in SeqIO.parse("finalScaffold.fasta","fasta"):
 			assemblyLength = len(str(seq_record.seq))

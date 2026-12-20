@@ -3,7 +3,7 @@
 Architecture Decision Records — append-only. A decision earns an ADR if it gates work or a future
 reader would otherwise have to reverse-engineer it from code/PRs.
 
-Next free number: **ADR-0015**.
+Next free number: **ADR-0016**.
 
 Use `_template.md` as the starting point for a new record.
 
@@ -23,3 +23,4 @@ Use `_template.md` as the starting point for a new record.
 - [ADR-0012](ADR-0012-consensus-corrections-from-two-reads.md) — A consensus correction of one base needs 2 reads; insertions and deletions keep varscan's default evidence; the correction alignments count pairs up to 1,000 bases apart and reads that run past each other (`-X 1000 --dovetail`) (accepted, 2026-12-15; #321; SNP calling the same, #344, in an addendum).
 - [ADR-0013](ADR-0013-the-fork-is-gracy-ng-from-1-0-0.md) — The fork is GRACy-NG; semantic versions from 1.0.0, written in `pyproject.toml` and `CITATION.cff` only; files keep their names (accepted, 2026-12-17; #394).
 - [ADR-0014](ADR-0014-a-share-is-judged-against-its-k-mers.md) — A genotype's share is judged against the k-mers behind it: a second call is dropped when its reads per k-mer is 5x the gene's main call's and its k-mer coverage is at most 0.10 (proposed, 2026-12-19; #406).
+- [ADR-0015](ADR-0015-scaffold-from-500-base-blocks-with-a-known-base-floor.md) — Stage 3 scaffolds from 500- and 100-base blocks, because ragout's largest block size sets the frame and drops shorter contigs; a scaffold needs 150,000 known bases from the sample's own contigs or the sample fails (proposed, 2026-12-19; #407).
