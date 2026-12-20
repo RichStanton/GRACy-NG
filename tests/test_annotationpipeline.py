@@ -455,10 +455,13 @@ class CannedTools:
     """tblastn and exonerate as a stub: canned outputs per locus (A's from `a`), no tool run. Each locus's
     hit and model span `span[locus]` on `strand`; A's tblastn hit has e-value `a_evalue`."""
 
-    def __init__(self, a, attributes=None, span=None, strand="+", a_evalue="1e-30", a_hits=()):
+    def __init__(self, a, attributes=None, span=None, strand="+", a_evalue="1e-30", a_hits=(), fails=None):
         # attributes: {(locus, refining): [one exon's exonerate attributes, ...]}, else one plain exon
         # a_hits: more of A's models with a (weaker, 90% identity) hit, after A1's (#221)
+        # fails: {(locus, refining): [exit code of each exonerate run, in turn, -11 a segfault]}; a run
+        # past the list works (#418)
         self.a, self.calls, self.attributes = a, [], attributes or {}
+        self.fails = {key: list(codes) for key, codes in (fails or {}).items()}
         self.span, self.strand, self.a_evalue, self.a_hits = span or SPAN, strand, a_evalue, a_hits
 
     def run(self, tool, *args, stdout=None, **kwargs):
@@ -475,6 +478,12 @@ class CannedTools:
             with open("tempFasta.fasta") as fh:
                 locus = fh.readline()[1:].strip()
             refining = "--refine" in args
+            codes = self.fails.get((locus, refining))
+            if codes:
+                code = codes.pop(0)
+                with open(stdout, "w") as fh:
+                    fh.write("Command line: [exonerate ...]\n")   # what it wrote before it died
+                raise toolrunner.ToolError(tool, (tool,) + args, code, "Segmentation fault" if code < 0 else "error")
             if locus == "A" and (self.a == "no alignment" or (self.a == "no refined alignment" and refining)):
                 text = NO_ALIGNMENT
             else:
@@ -862,6 +871,87 @@ class ALongerPickedModel(AMissingGene):
     def test_in_the_refinement_without_a_fitting_model_still_incomplete(self):
         (start, end), read = self.late_start(a_models={"A2": 40}, a_hits=("A2",))
         self.assertIn("An incomplete ORF for gene A after prediction refinement!", read["warn"])
+
+
+class AnExonerateCrash(AMissingGene):
+    """#418: exonerate segfaulted in the refinement of one locus, and the whole genome failed, its ~40
+    loci already modelled. A failed exonerate run now costs the locus at most: a refinement that fails
+    leaves the first pass's model, written as an incomplete gene; a first pass that fails, a missing gene.
+    A crash (a signal) is retried once first; the batch summary names the loci that fell back."""
+
+    def test_a_refinement_that_crashes_twice_leaves_the_first_pass_model(self):
+        # A 50-residue model for a 10-codon gene: the first pass isn't valid, so A is refined.
+        ctx, read = self.annotate("found", a_model_length=50, fails={("A", True): [-11, -11]})
+        self.assertEqual(read["warn"], "A: exonerate's refinement crashed (signal 11); the first pass's model is "
+                                       "written, as an incomplete gene\n\n"
+                                       "A valid ORF has been found for gene B!\n\n")
+        self.assertIn("\tmisc_feature\t43\t", read["gff"])   # the first pass's model
+        self.assertIn("ID=B_gene", read["gff"])
+        self.assertEqual(ctx.warnings, ["1 incomplete gene: A", "exonerate failed on 1 locus: A (see the warnings file)"])
+
+    def test_the_first_pass_models_frameshifts_come_with_it(self):
+        ctx, read = self.annotate("found", a_model_length=50, fails={("A", True): [-11, -11]},
+                                  attributes={("A", False): ["insertions 0 ; deletions 0 ; frameshifts 2"]})
+        self.assertIn("as an incomplete gene\nFrameshift in exon 43-72 (2 frameshifts, from exonerate)\n", read["warn"])
+        self.assertIn("1 locus with frameshifts: A", ctx.warnings)
+
+    def test_a_crash_the_retry_gets_past_is_only_in_the_log(self):
+        crashed, read = self.annotate("found", a_model_length=50, fails={("A", True): [-11]})
+        plain, unharmed = self.annotate_again("found", a_model_length=50)
+        self.assertEqual(read["warn"], unharmed["warn"])   # the refinement's own model
+        self.assertEqual(read["gff"], unharmed["gff"])
+        self.assertEqual(crashed.warnings, plain.warnings)
+        self.assertIn("Locus A: exonerate crashed (signal 11); retrying\n"
+                      "Locus A: exonerate crashed (signal 11); retried, and the retry succeeded\n", read["log"])
+
+    def test_an_ordinary_failure_isnt_retried(self):
+        ctx, read = self.annotate("found", a_model_length=50, fails={("A", True): [1]})
+        self.assertIn("A: exonerate's refinement failed (exit 1); the first pass's model is written, as an "
+                      "incomplete gene\n", read["warn"])
+        self.assertNotIn("retry", read["log"])
+        self.assertIn("exonerate failed on 1 locus: A (see the warnings file)", ctx.warnings)
+
+    def test_a_first_pass_that_crashes_twice_is_a_missing_gene(self):
+        ctx, read = self.annotate("found", fails={("A", False): [-11, -11]})
+        self.assertIn("Missing gene: locus A: exonerate crashed (signal 11)\n", read["warn"])
+        self.assertIn("Missing gene: locus A: exonerate crashed (signal 11)", read["log"])
+        self.assertNotIn("ID=A_", read["gff"])
+        self.assertIn("ID=B_gene", read["gff"])
+        self.assertEqual(ctx.warnings, ["1 locus missing: A", "exonerate failed on 1 locus: A (see the warnings file)"])
+
+    def annotate_again(self, *args, **kwargs):
+        """The same genome annotated again, in a fresh folder, with nothing failing."""
+        self.setUp()
+        return self.annotate(*args, **kwargs)
+
+
+class ARealCrash(unittest.TestCase):
+    """#418, through the real ToolRunner: an exonerate that segfaults (a stand-in that kills itself with
+    SIGSEGV) is taken as a crash, retried once, and its failure reported, never raised."""
+
+    def exonerate(self, crashes):
+        inst = FakeInstall()
+        self.addCleanup(inst.cleanup)
+        count = os.path.join(inst.root, "runs")
+        # Crashes on its first `crashes` runs, then writes an alignment.
+        inst.tool(toolrunner.TOOLS["exonerate"][0], "exonerate",
+                  'echo run >> %s; [ $(wc -l < %s) -le %d ] && kill -SEGV $$; echo aligned' % (count, count, crashes))
+        out = os.path.join(inst.root, "outputExonerate")
+        log = mock.Mock()
+        how = ap._exonerate(toolrunner.ToolRunner(inst.dir), log, "UL70", ["q.fasta", "g.fasta"], out)
+        return how, "".join(c.args[0] for c in log.write.call_args_list), out
+
+    def test_a_crash_the_retry_gets_past(self):
+        how, log, out = self.exonerate(crashes=1)
+        self.assertIsNone(how)
+        self.assertIn("Locus UL70: exonerate crashed (signal 11); retried, and the retry succeeded\n", log)
+        with open(out) as fh:
+            self.assertEqual(fh.read(), "aligned\n")
+
+    def test_two_crashes_are_reported_not_raised(self):
+        how, log, _ = self.exonerate(crashes=2)
+        self.assertEqual(how, "crashed (signal 11)")
+        self.assertTrue(log.endswith("Locus UL70: exonerate crashed (signal 11)\n"), log)
 
 
 PLAIN = "insertions 0 ; deletions 0"

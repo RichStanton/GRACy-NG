@@ -177,6 +177,7 @@ the paragraphs that say something more than "A valid ORF has been found".
 | `An incomplete ORF for gene … after prediction refinement!` | The start or the stop wasn't found, or the length is unusual. The position is the best that GRACy could find. Look at this gene yourself. |
 | `Gene … is a pseudogene!` | The gene is broken. The next lines say why. |
 | `Missing gene: …` | The gene wasn't found. See [below](#missing-genes). |
+| `UL70: exonerate's refinement crashed (signal 11); the first pass's model is written, as an incomplete gene` | The second try failed (or `failed (exit 1)`), so the first try's position is written, as an incomplete gene. See [below](#exonerate-failed). |
 
 **Problems with the gene.** These follow the outcome:
 
@@ -228,6 +229,7 @@ KP745655.fasta: 1 pseudogene: RL5A; 1 shortened gene: UL9; 2 loci with frameshif
 | `2 incomplete genes: …` | The start or the stop wasn't found, or the length is unusual. The gene isn't a pseudogene. |
 | `2 shortened genes: …` | The gene is valid, but ends at an early stop. See [below](#shortened-genes). |
 | `2 loci with frameshifts: …` | The reading frame changes inside the gene. See [below](#frameshifts). |
+| `exonerate failed on 2 loci: … (see the warnings file)` | A tool failed on these genes, so each is incomplete or missing. See [below](#exonerate-failed). |
 | `2 RNAs not annotated: …` | Less than 80% of each RNA was found in one stretch. Much of it may still be there: see [the warnings file](#the-warnings-file). |
 
 A gene is in only one of the first four groups. One with a frameshift can be in two, as `RL5A` and `UL9` are
@@ -244,6 +246,7 @@ two things happened:
 
 - `did not provide any alignment`: nothing matched at all.
 - `best tblastn hit is too weak (e-value 0.19, above 1e-10)`: the best match was no better than chance.
+- `exonerate crashed (signal 11)` or `exonerate failed (exit 1)`: the tool that places the gene failed. See [below](#exonerate-failed).
 
 There are three possible reasons:
 
@@ -262,6 +265,18 @@ A gene that is only partly deleted is usually reported as incomplete instead.
 neighbours `US27` and `US28`. When we deleted part of `US28`, GRACy reported a valid `US28` that began
 in `US27` and ended in `US28`, with an intron between them that doesn't exist. Suspect this if two genes
 overlap in an unusual way, or if a gene has an intron that it doesn't have in Merlin.
+
+### Exonerate failed
+
+Each gene is placed by a tool called exonerate, sometimes twice: a second, slower try (the *refinement*)
+when the first doesn't give a clean gene. Rarely, exonerate crashes, more often on a genome with many gaps.
+GRACy tries a crash once more, and the log says so. If it fails again, only that gene is affected:
+
+- **The second try failed:** the first try's position is written, as an incomplete gene.
+- **The first try failed:** the gene is missing.
+
+The rest of the genome is annotated as usual. Exonerate doesn't always crash in the same place, so
+annotating the genome again may place the gene properly.
 
 ### Frameshifts
 
