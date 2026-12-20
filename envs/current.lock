@@ -32,7 +32,6 @@ https://conda.anaconda.org/conda-forge/linux-64/c-ares-1.34.9-hebe6cf0_0.conda#7
 https://conda.anaconda.org/bioconda/linux-64/fastuniq-1.1-h7b50bb2_2.conda#4cd3686b610a078a8985c59cfeb5f0aa
 https://conda.anaconda.org/conda-forge/linux-64/fribidi-1.0.18-h7cc23a3_0.conda#a14a9f11f543b9a5c03ae6a5c2245b0a
 https://conda.anaconda.org/conda-forge/linux-64/giflib-5.2.2-ha257d8a_1.conda#bd7c3a8586ed0101f094962100d30a63
-https://conda.anaconda.org/conda-forge/linux-64/isa-l-2.32.1-hb03c661_0.conda#aee2e139304e7b59d3369222bb9eb288
 https://conda.anaconda.org/conda-forge/linux-64/keyutils-1.6.3-h7cc23a3_1.conda#ba55d1b89fd7775e67de8291029b4059
 https://conda.anaconda.org/bioconda/linux-64/lastz-1.04.60-hab16a5f_0.conda#95d3675794a25466773888f490f29e48
 https://conda.anaconda.org/conda-forge/linux-64/libdeflate-1.25-hd45a770_1.conda#40f9b31aa9cf007789867df0decd0492
@@ -54,11 +53,11 @@ https://conda.anaconda.org/conda-forge/linux-64/libxcrypt-4.4.38-h280c20c_0.cond
 https://conda.anaconda.org/conda-forge/linux-64/make-4.4.1-h1114479_4.conda#538c2493de55d1fe2d90e0adc23d4948
 https://conda.anaconda.org/conda-forge/linux-64/ncurses-6.6-hdb14827_1.conda#ee6c0cd80a60961a1f48aa3e0b91f986
 https://conda.anaconda.org/conda-forge/linux-64/openssl-3.6.5-h781a0a9_0.conda#5a51a2ea653f120240b1a9bf76e0aae9
-https://conda.anaconda.org/conda-forge/linux-64/pigz-2.8-h421ea60_2.conda#3d71c0550440051500a14e13f691580d
 https://conda.anaconda.org/conda-forge/linux-64/pthread-stubs-0.4-h7cc23a3_1004.conda#bb66b610707b811e3c65181a6431e7a8
 https://conda.anaconda.org/conda-forge/linux-64/sed-4.10-h529d415_1.conda#7c1a88403067ca3f6c95e651ce721cf6
 https://conda.anaconda.org/bioconda/linux-64/seqtk-1.5-h577a1d6_1.tar.bz2#0bc157aea007a7895e6f2e8f44a0b407
 https://conda.anaconda.org/conda-forge/linux-64/tk-8.6.13-noxft_h1df4ec4_4.conda#676a2f9b1c4fcf57b70aa5c65f6c60d0
+https://conda.anaconda.org/bioconda/linux-64/trim-galore-2.7.0-hf1b6044_0.conda#9cf9e020d9e2e1fe6782aa40fd0bd2a1
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libice-1.1.2-h280c20c_0.conda#85c9442aec283b4e464fa9ecc484a2f3
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxau-1.0.12-h7cc23a3_2.conda#da33efee1a93603d92e06d4a2b68def6
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxdmcp-1.1.5-h7cc23a3_2.conda#eabfc45786244de252090cf8d55128a8
@@ -86,7 +85,6 @@ https://conda.anaconda.org/conda-forge/linux-64/readline-8.3-hd6e31c0_1.conda#69
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libsm-1.2.6-h0d788c3_1.conda#aa7459ed9ad086ba11dda843d764b33d
 https://conda.anaconda.org/conda-forge/linux-64/xz-gpl-tools-5.8.5-h82af818_0.conda#26b6c39e3e95ba0c348287a61f080a9f
 https://conda.anaconda.org/conda-forge/linux-64/xz-tools-5.8.5-h7cc23a3_0.conda#41891b735646145e76dfe994acabc198
-https://conda.anaconda.org/conda-forge/linux-64/zlib-ng-2.3.3-hce19668_1.conda#1726acec19beeed1c764385cd8622405
 https://conda.anaconda.org/bioconda/linux-64/bwa-0.7.19-h577a1d6_1.tar.bz2#2c484db6388422f7c2d44d8bcc82f047
 https://conda.anaconda.org/conda-forge/linux-64/gcc_impl_linux-64-16.2.0-h9891192_7.conda#f548b09900fed2701931f8cf925d8b9b
 https://conda.anaconda.org/conda-forge/linux-64/icu-75.1-he02047a_0.conda#8b189310083baabfb622af68fd9d3ae3
@@ -132,8 +130,6 @@ https://conda.anaconda.org/bioconda/noarch/perl-carp-1.38-pl5321hdfd78af_4.tar.b
 https://conda.anaconda.org/bioconda/linux-64/perl-io-compress-2.087-pl5321h1b792b2_1.tar.bz2#57cea2175bf14db0b6fef56760ed9692
 https://conda.anaconda.org/bioconda/noarch/perl-list-moreutils-0.428-pl5321hdfd78af_2.tar.bz2#5ca993466fe557642e57412346c76479
 https://conda.anaconda.org/bioconda/noarch/perl-types-serialiser-1.0-pl5321hdfd78af_3.tar.bz2#7d40abfb6f4d1f5600a41bb390e7e9b4
-https://conda.anaconda.org/conda-forge/linux-64/python-isal-1.9.1-py311h0d48ccd_1.conda#8acd3c27824e0f7d9470c6c38eb41be3
-https://conda.anaconda.org/conda-forge/linux-64/python-zlib-ng-1.1.0-py311haf77c50_1.conda#2ecfa75e9e6ce692f0fea9a385acf121
 https://conda.anaconda.org/conda-forge/noarch/setuptools-84.2.1-pyhe730653_0.conda#d41f95b8f1553165b2cc2f37162dac9c
 https://conda.anaconda.org/conda-forge/linux-64/tktable-2.10-h0eb2ad0_11.conda#25d73f1e53349312f316ad82b78b5a7f
 https://conda.anaconda.org/conda-forge/linux-64/wget-1.25.0-hc2d8bac_0.conda#54ef9e962b9f75026416a4ddbafbc854
@@ -152,11 +148,9 @@ https://conda.anaconda.org/bioconda/linux-64/perl-json-xs-2.34-pl5321h9948957_7.
 https://conda.anaconda.org/conda-forge/linux-64/perl-pathtools-3.75-pl5321hb9d3cd8_2.conda#03d88c89dfac8a26adcdeff242f94007
 https://conda.anaconda.org/conda-forge/noarch/screed-1.0.4-pyh9f0ad1d_0.tar.bz2#337f11cdcaa1326aa7f335409ac2343b
 https://conda.anaconda.org/conda-forge/noarch/wheel-0.48.0-pyhd8ed1ab_0.conda#9a2124517bfd5d792e0f7b86eefdfeb8
-https://conda.anaconda.org/conda-forge/noarch/xopen-2.1.0-pyh707e725_0.conda#8cc47651239ed7c3c9c70781c42da453
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxi-1.8.4-h7cc23a3_0.conda#4ae02f09591c09bbe61a2b675d799ce5
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxrandr-1.5.5-h7cc23a3_1.conda#798a8c9d171859a022e1cb89e7d0eb10
 https://conda.anaconda.org/conda-forge/linux-64/curl-8.23.0-ha042cf0_0.conda#ae85b19bbac7336f4efc4802c351effa
-https://conda.anaconda.org/bioconda/linux-64/dnaio-1.2.5-py311hc303176_0.conda#c00de52590aac87cfe29a86ae5afe532
 https://conda.anaconda.org/bioconda/linux-64/exonerate-2.4.0-hf34a1b8_9.tar.bz2#30b43aa02f2ecfd42f96b2398cdc2914
 https://conda.anaconda.org/bioconda/linux-64/gnuplot-5.0.3-4.tar.bz2#f77fc5ad96f9a3ea07deeb722651947b
 https://conda.anaconda.org/conda-forge/linux-64/gsl-2.6-he838d99_2.tar.bz2#d54a10784d331d7b13f8af19acf297b7
@@ -169,13 +163,10 @@ https://conda.anaconda.org/conda-forge/noarch/pip-26.3-pyh8b19718_0.conda#566475
 https://conda.anaconda.org/conda-forge/linux-64/xorg-libxtst-1.2.6-h7cc23a3_0.conda#05e756ed9e8b2358591d47f6b8939db4
 https://conda.anaconda.org/bioconda/linux-64/bcftools-1.25-h118bc1c_1.conda#b176e288b4ed2e4ffef75072cf4bcf9b
 https://conda.anaconda.org/bioconda/linux-64/blast-2.17.0-hb02a186_1.conda#8e5e0c669b39ab1c7c46aea1fda0a495
-https://conda.anaconda.org/bioconda/linux-64/cutadapt-5.2-py311hc303176_2.conda#1641e415731f2cbb973db94812ca24e2
 https://conda.anaconda.org/bioconda/linux-64/fastx_toolkit-0.0.14-2.tar.bz2#e3b934d5bd258e61e6e1957a4d945530
 https://conda.anaconda.org/conda-forge/linux-64/openjdk-21.0.8-ha48796e_0.conda#df2d0885ccf91be0f5c7857cafc97cb0
 https://conda.anaconda.org/conda-forge/linux-64/pango-1.56.4-hadf4263_0.conda#79f71230c069a287efe3a8614069ddf1
 https://conda.anaconda.org/bioconda/linux-64/samtools-1.25-h9dcdb79_0.conda#653e70a5ed974a5b25775bfee26430b8
-https://conda.anaconda.org/bioconda/noarch/fastqc-0.13.0-hdfd78af_0.conda#174cc3aad0ac0fa338a2e1e7aa3154bb
 https://conda.anaconda.org/conda-forge/linux-64/r-base-4.2.3-h2d83a99_19.conda#f8de08e95778697a9a4921b7b047a424
 https://conda.anaconda.org/bioconda/noarch/varscan-2.4.6-hdfd78af_1.conda#9c6282c069fb1971ed453e70de2946b1
 https://conda.anaconda.org/bioconda/noarch/picard-3.5.0-hdfd78af_1.conda#7bf7cfcbf5d3be6953b38ca2ebf94fcd
-https://conda.anaconda.org/bioconda/noarch/trim-galore-0.6.11-hdfd78af_0.conda#89d0e58d95eb57bd602babd68474cddb

@@ -62,8 +62,8 @@ READ_LINKS = ("reads_1.fastq", "reads_2.fastq")
 
 
 def _link_reads(read1, read2, logFile):
-	"""Links to the reads with plain names in the sample's temp folder, so trim_galore, which hands its
-	input's name to cutadapt and a shell, never sees the user's names (#341). A folder that can't hold
+	"""Links to the reads with plain names in the sample's temp folder, so the tools never see the user's
+	names (#341: Trim Galore 0.6.x handed its input's name to cutadapt and a shell). A folder that can't hold
 	links (e.g. on exFAT) gets the reads' own paths, as assembly's does."""
 	links = [TEMP+"/"+name for name in READ_LINKS]
 	try:
@@ -185,7 +185,8 @@ def _call_snps_sample(dataset, ctx, settings, log, outputFolder, on_sample=None)
 	log("*  *  Running Trimgalore....")
 
 	ctx.stage = "quality filtering"
-	runner.run("trim_galore", "--path_to_cutadapt", runner.argv("cutadapt")[0], "--paired", "-q", "0", read1, read2, "-o", TEMP)
+	# --no_poly_g, as in reads filtering (#215): the tails are cut below, by polytails (#337).
+	runner.run("trim_galore", "--paired", "--no_poly_g", "-q", "0", read1, read2, "-o", TEMP)
 	prefix1, prefix2 = (os.path.splitext(os.path.basename(path))[0] for path in (read1, read2))
 
 	log("*  Running Prinseq....")

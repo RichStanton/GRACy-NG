@@ -41,11 +41,12 @@ _LEGACY = "nucmer ragout show-coords".split()
 # picard 3.5.0, java (openjdk 21) and varscan 2.4.6 (#196); bcftools 1.25 (#197); exonerate, cd-hit and
 # cap3, moved unchanged, lastz 1.04.60 and blast 2.17.0 (#199; blat, never called, removed; bedtools
 # held at 2.29.2 in tools, its bamtofastq writing each read twice from 2.30); perl 5.32.1 and curl;
-# khmer, prinseq, fastuniq and fastx_toolkit, moved unchanged, trim-galore 0.6.11 with cutadapt 5.2
-# seqtk 1.5 and jellyfish 2.3.1 (#200; bam2fastq replaced by samtools, bamfastq.py).
+# khmer, prinseq, fastuniq and fastx_toolkit, moved unchanged, trim-galore 2.7.0 (#215: the Rust rewrite,
+# which needs no cutadapt; 0.6.11 with cutadapt 5.2 since #200), seqtk 1.5 and jellyfish 2.3.1 (#200;
+# bam2fastq replaced by samtools, bamfastq.py).
 _CURRENT = ("samtools bwa bowtie2 tabix bgzip picard java varscan bcftools exonerate cd-hit-est cap3 "
             "lastz blastn tblastn makeblastdb perl curl "
-            "interleave-reads.py normalize-by-median.py prinseq-lite.pl fastuniq fastq_to_fasta trim_galore cutadapt seqtk jellyfish").split()
+            "interleave-reads.py normalize-by-median.py prinseq-lite.pl fastuniq fastq_to_fasta trim_galore seqtk jellyfish").split()
 
 TOOLS = {name: ("condaTools", name) for name in _TOOLS}
 TOOLS.update({name: ("condaCurrent", name) for name in _CURRENT})

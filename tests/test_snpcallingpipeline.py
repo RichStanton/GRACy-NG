@@ -393,16 +393,21 @@ class PolyTailsAreCutInProcess(FakeTools):
                           fh.read())
 
 
-class TrimGaloreIsGivenTheRunnersCutadapt(FakeTools):
-    """#200: trim_galore runs the cutadapt the runner's table names, not a path built here."""
+class TrimGaloreCalls(FakeTools):
+    """#215: Trim Galore 2.x needs no cutadapt, so no `--path_to_cutadapt` (#200 passed the runner's), and its
+    poly-G auto-detection is off (`--no_poly_g`), as in reads filtering: GRACy cuts the tails itself (#337)."""
 
-    def test_path_to_cutadapt(self):
+    def trim_galore_args(self):
         self.run_batch([self.pair("a", read1=GOOD_1)], installation_directory=self.inst.dir,
                        reference_fasta=self.reference)
         with open(self.calls) as fh:
             (args,) = [line.split()[1:] for line in fh if line.startswith("trim_galore ")]
-        cutadapt = self.inst.dir + "src/%s/bin/cutadapt" % toolrunner.TOOLS["cutadapt"][0]
-        self.assertEqual(args[:3], ["--path_to_cutadapt", cutadapt, "--paired"])
+        return args
+
+    def test_paired_no_poly_g_and_no_cutadapt(self):
+        args = self.trim_galore_args()
+        self.assertEqual(args[:4], ["--paired", "--no_poly_g", "-q", "0"])
+        self.assertNotIn("--path_to_cutadapt", args)
 
 
 class PairsUpTo1000BasesApartCount(FakeTools):

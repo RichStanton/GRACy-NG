@@ -128,7 +128,7 @@ class TestToolResolution(RunnerTestCase):
         self.assertEqual(r.argv("bedtools"), ["/opt/gracy/src/condaTools/bin/bedtools"])   # held (#199)
         for tool in ("exonerate", "cd-hit-est", "cap3", "lastz", "blastn", "tblastn", "makeblastdb",   # #199
                      "perl", "curl", "prinseq-lite.pl", "fastuniq", "fastq_to_fasta",   # #200
-                     "interleave-reads.py", "normalize-by-median.py", "trim_galore", "cutadapt", "seqtk", "jellyfish"):
+                     "interleave-reads.py", "normalize-by-median.py", "trim_galore", "seqtk", "jellyfish"):
             self.assertEqual(r.argv(tool), ["/opt/gracy/src/condaCurrent/bin/" + tool])
         self.assertEqual(r.argv("samtools"), ["/opt/gracy/src/condaCurrent/bin/samtools"])
         self.assertEqual(r.argv("bwa"), ["/opt/gracy/src/condaCurrent/bin/bwa"])   # #195

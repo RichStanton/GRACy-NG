@@ -560,10 +560,11 @@ class EveryMessageGoesToTheLog(unittest.TestCase):
         self.assertEqual(prints, ["print(summary)"])
 
 
-class TrimGaloreIsGivenTheRunnersCutadapt(Batch):
-    """#200: trim_galore runs the cutadapt the runner's table names (`--path_to_cutadapt`), not a
-    path built here, and is passed `--paired` (it was `-paired`, which only Perl's option parser
-    took)."""
+class TrimGaloreCalls(Batch):
+    """How trim_galore is run. #200: `--paired` (it was `-paired`, which only Perl's option parser took). #215:
+    Trim Galore 2.x needs no cutadapt, so no `--path_to_cutadapt`; its poly-G auto-detection is turned off
+    (`--no_poly_g`: it switched on for a 4-colour MiSeq sample at 0.02% of reads, and cut real G runs); and it
+    writes a JSON report beside each text report, both deleted."""
 
     def setUp(self):
         super().setUp()
@@ -571,17 +572,24 @@ class TrimGaloreIsGivenTheRunnersCutadapt(Batch):
         self.inst = FakeInstall()
         self.addCleanup(self.inst.cleanup)
         self.calls = os.path.join(self.dir, "calls.txt")
-        # Records its arguments and writes the trimmed pair as trim_galore names it.
+        # Records its arguments and writes the trimmed pair and its reports as trim_galore 2.x names them.
         self.inst.tool(toolrunner.TOOLS["trim_galore"][0], "trim_galore",
                        'echo "$*" >> %s; '
                        'cp tempReads_140875_1.fastq tempReads_140875_1_val_1.fq; '
-                       'cp tempReads_140875_2.fastq tempReads_140875_2_val_2.fq' % self.calls)
-        self.cutadapt = self.inst.dir + "src/%s/bin/cutadapt" % toolrunner.TOOLS["cutadapt"][0]
+                       'cp tempReads_140875_2.fastq tempReads_140875_2_val_2.fq; '
+                       'for m in 1 2; do touch tempReads_140875_$m.fastq_trimming_report.txt '
+                       'tempReads_140875_$m.fastq_trimming_report.json; done' % self.calls)
 
     def trim_galore_args(self, **overrides):
         self.run_batch([self.pair("a")], trimming=True, installation_directory=self.inst.dir, **overrides)
         with open(self.calls) as fh:
             return [line.split() for line in fh]
+
+    def test_the_reports_are_deleted(self):
+        self.trim_galore_args()
+        left = [name for name in os.listdir(self.scratch) + os.listdir(self.batch_dir) + os.listdir(self.caller)
+                if "trimming_report" in name]
+        self.assertEqual(left, [])
 
     def test_its_message_goes_to_the_log(self):
         # #399: it was print()ed, so the window never showed it.
@@ -590,16 +598,16 @@ class TrimGaloreIsGivenTheRunnersCutadapt(Batch):
 
     def test_detected_adapters(self):
         (args,) = self.trim_galore_args()
-        self.assertEqual(args[:3], ["--path_to_cutadapt", self.cutadapt, "--paired"])
+        self.assertEqual(args[:2], ["--paired", "--no_poly_g"])
+        self.assertNotIn("--path_to_cutadapt", args)
 
     def test_given_adapters(self):
         (args,) = self.trim_galore_args(adapter1="AGATCGGAAGAGC", adapter2="AGATCGGAAGAGC")
-        self.assertEqual(args[:3], ["--path_to_cutadapt", self.cutadapt, "--paired"])
-        self.assertEqual(args[3:7], ["-a", "AGATCGGAAGAGC", "-a2", "AGATCGGAAGAGC"])
+        self.assertEqual(args[:6], ["--paired", "--no_poly_g", "-a", "AGATCGGAAGAGC", "-a2", "AGATCGGAAGAGC"])
 
     def test_the_shortest_adapters(self):
         (args,) = self.trim_galore_args(adapter1="AGATCG", adapter2="AGATCT")
-        self.assertEqual(args[3:7], ["-a", "AGATCG", "-a2", "AGATCT"])
+        self.assertEqual(args[2:6], ["-a", "AGATCG", "-a2", "AGATCT"])
 
     def test_a_single_or_short_adapter_runs_nothing(self):
         # #288: each ran with the adapter detected, and nothing said so.

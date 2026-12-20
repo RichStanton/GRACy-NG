@@ -350,7 +350,7 @@ The smoke harness calls `filter_batch()` directly, or through the window with `-
 `readsQualityCheck.py` was dead and was deleted in #46.)
 
 **What it does:**
-- Trims low-quality bases from raw FASTQ reads (Trim-galore / Cutadapt)
+- Trims adapters and low-quality ends from raw FASTQ reads (Trim Galore 2.x, its poly-G trimming off: #215)
 - Filters by minimum mean quality, minimum length, uniqueness
 - Removes duplicate reads (Fastuniq)
 - Normalizes FASTA headers (`changeHeaderFormat.py`)
@@ -543,7 +543,7 @@ worker thread (`utils/qtbatch.py`, as assembly's does since #126), so it stays r
 harness calls `call_snps_batch()` directly, or through the window with `--via-window`.
 
 **What it does:**
-- Cleans the reads (trim_galore, prinseq), then cuts each read's **poly-G/C tail** and nothing else
+- Cleans the reads (trim_galore, its own poly-G trimming off since #215; prinseq), then cuts each read's **poly-G/C tail** and nothing else
   (`utils/polytails.py`, in-process, #337), dropping pairs with a read under 80 afterwards; one line in the
   sample's log says how many. Until #337, `trimPolyN.py` also cut the last 40 bases of every read, so reads
   under 120 bases gave no SNPs
@@ -762,7 +762,7 @@ test, which never contacts ENA.
 Raw FASTQ reads (R1, R2)
         │
         ▼
-[1] Reads Filtering ──────────────────────── trim-galore, cutadapt, fastuniq
+[1] Reads Filtering ──────────────────────── trim-galore, fastuniq
         │ filtered FASTQ
         ▼
 [2] Assembly ─────────────────────────────── SPAdes, Bowtie2/BWA, Lofreq/VarScan
@@ -1036,8 +1036,8 @@ All other utilities in module-level `utils/` subdirectories are standalone scrip
   exactly: samtools 1.25 (#194; its `mpileup` passes `-d 8000` explicitly since #208, which raised 1.3.1's
   250 cap and logs where coverage reaches it), bwa
   0.7.19 and bowtie2 2.5.5 (#195; `bowtie2-build` is run by this env's Python). Its perl (5.32.1, #200) runs
-  every Perl script: this env's bin is first on PATH, so `#!/usr/bin/env perl` tools (trim_galore,
-  prinseq, fastqc) run on it too. GapFiller is given the bwa to run (`-B`), and writes its output in
+  every Perl script: this env's bin is first on PATH, so `#!/usr/bin/env perl` tools (prinseq)
+  run on it too. GapFiller is given the bwa to run (`-B`), and writes its output in
   capitals (#303; it left the bases of an overlap it joined in lowercase).
   #196 added tabix and bgzip (htslib 1.25's), picard 3.5.0 with r-base (the insert-size
   histogram), varscan 2.4.6, and `java` (openjdk 21), which runs picard's and varscan's jars (started by the
@@ -1048,10 +1048,14 @@ All other utilities in module-level `utils/` subdirectories are standalone scrip
   share it. #199 moved exonerate 2.4.0, cd-hit 4.8.1 and cap3 unchanged (their last releases) and
   added lastz 1.04.60 and blast 2.17.0 (blastn, tblastn, makeblastdb; `makeblastdb` builds v5
   databases); blat, never called, is gone. #200 moved perl, curl (ENA submission's uploads), khmer,
-  prinseq, fastuniq and fastx_toolkit unchanged, and added trim-galore 0.6.11 with cutadapt 5.2
-  (trim_galore is given the runner's cutadapt), seqtk 1.5 and jellyfish 2.3.1 (`kmer-jellyfish`).
+  prinseq, fastuniq and fastx_toolkit unchanged, and added trim-galore 0.6.11 with cutadapt 5.2,
+  seqtk 1.5 and jellyfish 2.3.1 (`kmer-jellyfish`).
   bam2fastq is gone: `bamfastq.bam_to_fastq` writes a BAM's read pairs with `samtools collate` and
-  `samtools fastq`.
+  `samtools fastq`. #215 replaced trim-galore 0.6.11 by 2.7.0, the Rust rewrite: one binary, so cutadapt
+  (and fastqc) left the env, and the calls take `--paired` and no `--path_to_cutadapt`. They also take
+  `--no_poly_g`: 2.x's poly-G auto-detection (on when 0.02% of the first million reads end in G) switched on
+  for a 4-colour MiSeq sample and cut real G runs, changing its SNP calls; with it off, 2.7.0's output was
+  identical to 0.6.11's. SNP calling cuts poly-G/C tails itself (`polytails.py`).
 - `src/condaTools` (Python 3.7): only bedtools 2.29.2, held (#199, #200): from 2.30 its `bamtofastq`
   writes each read twice, and 2.29.2 can't share `condaCurrent`'s xz, so this env stays until a
   bedtools release carries the fix. An existing install's old copies of moved tools are removed
