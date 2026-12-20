@@ -28,7 +28,7 @@ import genotypingpipeline  # noqa: E402
 import readsfilteringpipeline  # noqa: E402
 import snpcallingpipeline  # noqa: E402
 
-TOOLS = ("bowtie2", "samtools", "fastuniq", "trim_galore", "cutadapt", "jellyfish")
+TOOLS = ("bowtie2", "samtools", "fastuniq", "trim_galore", "jellyfish")
 MISSING = [tool for tool in TOOLS
            if not os.path.isfile(os.path.join(REPO, "src", toolrunner.TOOLS[tool][0], "bin", tool))]
 COMPLEMENT = str.maketrans("ACGT", "TGCA")

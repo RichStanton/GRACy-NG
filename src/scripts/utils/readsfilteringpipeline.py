@@ -451,16 +451,18 @@ def _trimming(s):
 			if s.settings.adapter1 and s.settings.adapter2:   # both or neither: check_inputs
 				adpt1 = s.settings.adapter1
 				adpt2 = s.settings.adapter2
-				s.runner.run("trim_galore", "--path_to_cutadapt", s.runner.argv("cutadapt")[0], "--paired", "-a", adpt1, "-a2", adpt2, "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
+				s.runner.run("trim_galore", "--paired", "--no_poly_g", "-a", adpt1, "-a2", adpt2, "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
 
 			else:
-				s.runner.run("trim_galore", "--path_to_cutadapt", s.runner.argv("cutadapt")[0], "--paired", "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
+				s.runner.run("trim_galore", "--paired", "--no_poly_g", "tempReads_140875_1.fastq", "tempReads_140875_2.fastq")
 
 			s.log( "Done!")
 
 			os.replace("tempReads_140875_1_val_1.fq", "tempReads_140875_1.fastq")
 			os.replace("tempReads_140875_2_val_2.fq", "tempReads_140875_2.fastq")
-			remove_files("tempReads_140875_1.fastq_trimming_report.txt", "tempReads_140875_2.fastq_trimming_report.txt")
+			# --no_poly_g (#215): Trim Galore 2.x's poly-G auto-detection switched on for a 4-colour MiSeq sample
+			# at 0.02% of reads, and cut real G runs. It writes a JSON report beside each text one.
+			remove_files(*("tempReads_140875_%d.fastq_trimming_report.%s" % (m, ext) for m in (1, 2) for ext in ("txt", "json")))
 
 		s.log( "Calculating the number reads after trimming")
 

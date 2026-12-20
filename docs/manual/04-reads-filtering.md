@@ -150,7 +150,7 @@ Each needs at least 6 bases, because a shorter one also matches real sequence by
 reads with no adapter, one of 5 bases removed 7% of the sequence. If you fill in only one, or either is
 too short, GRACy says so and runs nothing. With **Adapters trimming** unticked, both boxes are ignored.
 
-To see which adapter was used, search `<sample>_tools.log` for `Adapter sequence`.
+To see which adapter was used, search `<sample>_tools.log` for `Adapter:`.
 
 ### Recoding file
 

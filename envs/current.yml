@@ -37,7 +37,6 @@ dependencies:
   - prinseq=0.20.4     # #200: moved unchanged (tools); its last release
   - fastuniq=1.1       # #200: moved unchanged (tools); its last release
   - fastx_toolkit=0.0.14   # #200: moved unchanged (tools); its last release
-  - cutadapt=5.2       # #200: from 2.6 (tools); trim_galore is given it by the runner's path
-  - trim-galore=0.6.11 # #200: from 0.5.0 (tools), the Perl wrapper's last; the Rust 2.x line is #215
+  - trim-galore=2.7.0  # #215: the Rust rewrite, one binary needing no cutadapt or fastqc (0.6.11 + cutadapt 5.2 since #200)
   - seqtk=1.5          # #200: from 1.3 (tools); `sample` draws the same reads for a seed (tests/test_seqtk_sample.py)
   - kmer-jellyfish=2.3.1   # #200: jellyfish, from 2.2.10 (tools); 2.3 is packaged under this name
