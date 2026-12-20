@@ -26,6 +26,11 @@ import toolrunner  # noqa: E402
 from test_toolrunner import RunnerTestCase  # noqa: E402
 
 SHOW = 'echo "LC_ALL=${LC_ALL-unset}"; for a in "$@"; do echo "$a"; done'
+# For a pipeline stage (#420): reads its input to the end, as a real tool does, so the stage before
+# it isn't killed by SIGPIPE. Not SHOW itself: run() hands a tool the tests' own stdin, which a
+# lone fake would wait on. The 128 KiB it writes, twice a Linux pipe buffer, make a stage that
+# didn't read fail every time rather than now and then: drop the `cat` and the test fails.
+SHOW_DRAINING = SHOW + "; head -c 131072 /dev/zero | tr '\\0' '\\n'; cat >/dev/null"
 
 
 class JavaTestCase(RunnerTestCase):
@@ -110,9 +115,11 @@ class TheLocale(JavaTestCase):
         self.assertEqual(self.shown("samtools", "x")[0], "C")
 
     def test_in_a_pipeline_only_the_java_stage_gets_it(self):
-        out = self.runner(None).run_pipeline(["samtools", "x"], ["java", "y"])
+        for tool in ("java", "samtools"):   # stdin=os.devnull below: the first stage reads nothing
+            self.inst.tool("condaCurrent", tool, SHOW_DRAINING)
+        out = self.runner(None).run_pipeline(["samtools", "x"], ["java", "y"], stdin=os.devnull)
         self.assertEqual(out.splitlines()[0], "LC_ALL=C.utf8")   # java's output, last stage
-        out = self.runner(None).run_pipeline(["java", "y"], ["samtools", "x"])
+        out = self.runner(None).run_pipeline(["java", "y"], ["samtools", "x"], stdin=os.devnull)
         self.assertEqual(out.splitlines()[0], "LC_ALL=C")
 
     def test_c_utf8_comes_first_then_en_us_then_any(self):
