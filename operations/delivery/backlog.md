@@ -580,7 +580,9 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
   - **#417** grilled again (2026-12-20): still `needs-info`. Five instruments measured on one rule: four-colour
     at most 0.011%, two-colour at least 0.389%, so the issue's 0.5% threshold would have missed four real
     two-colour samples; **0.1%** instead, and the instrument prefix decides first where we hold read data for it.
-    Poly-C stays on, a log line gives the decision and its evidence, a tri-state window setting overrides it.
+    A log line gives the decision and its evidence, a tri-state window setting overrides it. `--poly_g` was
+    tested on 2.7.0: it forces trimming (so GRACy's threshold decides), and it does not trim poly-C heads as
+    the issue claimed, so that decision was dropped.
     Glossary *Two-colour sample*. Parked until the harm measurement runs (six samples, both ways, genotyping and
     assembly, about 24 hours).
   - **#417** grilled (2026-12-20): `needs-info`, decisions on the issue. Genotyping run on #215's clinical A reads with and without tails: the same calls in every gene. Parked until more 2-colour clinical genomes are measured; then built, or closed with a glossary note. No glossary change yet, no ADR.
