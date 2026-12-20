@@ -31,7 +31,7 @@ from Bio.Align import PairwiseAligner
 # GRACy's bundled conda bins must be on PATH before any tool runs (#33). See toolpath.py.
 from toolpath import ensure_tool_path
 # Tools run through the command runner (#49, ADR-0004): a failure raises and fails that genome.
-from toolrunner import ToolRunner, SampleLog, remove_files, remove_all, concat_files
+from toolrunner import ToolRunner, ToolError, SampleLog, remove_files, remove_all, concat_files
 from textsort import sort_file_numeric_desc
 import batch
 import pathcheck
@@ -295,6 +295,39 @@ SHORTENED = ("shortened gene", "shortened genes")           # valid, but cut at 
 FRAMESHIFTS = ("locus with frameshifts", "loci with frameshifts")
 
 
+EXONERATE_FAILED = "exonerate failed"   # found's key for the loci an exonerate run failed on (#418)
+REFINED = "outputExonerateRefined"      # the refinement's output, beside the first pass's until it works
+
+
+def _exonerate(runner, logFile, locus, args, stdout):
+	"""Run exonerate on `locus`'s query; None if it worked, else how it failed: "crashed (signal 11)" or
+	"failed (exit 1)". A crash, killed by a signal, is retried once: the same command didn't always crash
+	(#418). exonerate not installed still raises: the install is broken, not the locus."""
+	for attempt in (1, 2):
+		try:
+			runner.run("exonerate", *args, stdout=stdout)
+		except ToolError as exc:
+			if exc.returncode is None:
+				raise
+			how = ("crashed (signal %d)" % -exc.returncode if exc.returncode < 0 else "failed (exit %d)" % exc.returncode)
+			if exc.returncode >= 0 or attempt == 2:
+				logFile.write("Locus %s: exonerate %s\n" % (locus, how))
+				return how
+			logFile.write("Locus %s: exonerate %s; retrying\n" % (locus, how))
+			continue
+		if attempt == 2:
+			logFile.write("Locus %s: exonerate %s; retried, and the retry succeeded\n" % (locus, how))
+		return None
+
+
+def _record_exonerate_failures(ctx, found):
+	"""The genome's warning for the loci an exonerate run failed on, which fell back (#418)."""
+	loci = found.get(EXONERATE_FAILED)
+	if loci:
+		ctx.warnings.append("exonerate failed on %d %s: %s (see the warnings file)"
+		                    % (len(loci), "locus" if len(loci) == 1 else "loci", ", ".join(loci)))
+
+
 def _record_genes(ctx, found):
 	"""The genome's warnings for the kinds of gene in `found`, {kind: loci}: one for each kind that has
 	any, naming every gene (#302)."""
@@ -470,8 +503,11 @@ def _annotate_locus(f, genomeName, genomeSeq, assemblyName, file2AnnotateName, g
 
 	log("Retrieving model....\n")
 
-	runner.run("exonerate", "--model", "protein2genome", "tempFasta.fasta", genomeName, "--showtargetgff", "-s", "0", "-n", "1",
-			   "--forcegtag", "--minintron", "35", "--maxintron", "10000", stdout="outputExonerate")
+	failed = _exonerate(runner, logFile, locus, ["--model", "protein2genome", "tempFasta.fasta", genomeName, "--showtargetgff",
+	                    "-s", "0", "-n", "1", "--forcegtag", "--minintron", "35", "--maxintron", "10000"], "outputExonerate")
+	if failed:   # no model at all: a missing gene, not a failed genome (#418)
+		found[EXONERATE_FAILED].append(locus)
+		raise MissingLocus(locus, "Missing gene: locus "+locus+": exonerate "+failed)
 
 	#Check Exonerate output *****************************************************************
 	#Check the proteins gave a match in the target genome
@@ -688,13 +724,27 @@ def _annotate_locus(f, genomeName, genomeSeq, assemblyName, file2AnnotateName, g
 		log("Annotation needs refinement....\n")
 
 		exResult.close()
-		warnings = []   # the first pass's model is thrown away: its frameshifts with it (#190)
 		#  ***************************************************************************
 		#  ************************* Annotation refinement ***************************
 		#  ***************************************************************************
 
-		runner.run("exonerate", "--model", "protein2genome", "tempFasta.fasta", genomeName, "--showtargetgff", "-s", "0", "-n", "1",
-				   "--refine", "full", "--forcegtag", "--minintron", "35", "--maxintron", "10000", stdout="outputExonerate")
+		failed = _exonerate(runner, logFile, locus, ["--model", "protein2genome", "tempFasta.fasta", genomeName, "--showtargetgff",
+		                    "-s", "0", "-n", "1", "--refine", "full", "--forcegtag", "--minintron", "35", "--maxintron", "10000"], REFINED)
+		if failed:   # the first pass's model, written as a refinement that fails its checks is (#418)
+			remove_files(REFINED)
+			cdsSeq, exon[locus], kind, gffNote, lines = _check_cds(cdsSeq, exon[locus], locus, hitModels, bestProt, sequence)
+			stop = kind == SHORTENED or (foundStopCodon and _codon_after(genomeSeq, exon[locus]) in ("TAA", "TGA", "TAG"))
+			kind = kind if kind == PSEUDOGENE else INCOMPLETE
+			warnFile.write(locus+": exonerate's refinement "+failed+"; the first pass's model is written, as "
+			               +("a pseudogene" if kind == PSEUDOGENE else "an incomplete gene")+"\n"+lines+_frameshift_notes(warnings))
+			_write_gene(gffFile, cdsFile, assemblyName, genomeSeq, locus, exon[locus], stop, "misc_feature", kind, gffNote)
+			found[kind].append(locus)
+			found[EXONERATE_FAILED].append(locus)
+			if warnings:
+				found[FRAMESHIFTS].append(locus)
+			return
+		os.replace(REFINED, "outputExonerate")
+		warnings = []   # the first pass's model is thrown away: its frameshifts with it (#190)
 
 		#Check Exonerate output *****************************************************************
 		#Check the proteins gave a match in the target genome
@@ -1008,7 +1058,8 @@ def _gene_models(ctx, genomeName, prot2map, file2AnnotateName, gffFile, warnFile
 		_write_paragraph(warnFile, paragraph.getvalue())
 	_record_missing(ctx, missing)
 	_record_genes(ctx, found)
-	remove_files("tempFasta.fasta", "outputExonerate", "outputBlast.txt")
+	_record_exonerate_failures(ctx, found)
+	remove_files("tempFasta.fasta", "outputExonerate", REFINED, "outputBlast.txt")
 
 
 
