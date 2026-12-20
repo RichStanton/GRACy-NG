@@ -1,6 +1,6 @@
 # ADR-0014 — A genotype's share is judged against the k-mers behind it
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 
 ## Context

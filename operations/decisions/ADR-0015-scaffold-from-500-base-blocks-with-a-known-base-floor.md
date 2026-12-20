@@ -1,6 +1,6 @@
 # ADR-0015 — Scaffold from 500-base blocks, and stop a sample below 150,000 known bases
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-19
 
 ## Context
