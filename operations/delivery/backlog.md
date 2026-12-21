@@ -593,7 +593,7 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
     contig running through the terminal *a* into *c*; not a tail effect (the same is in untrimmed S8 and S12).
     Correction on the issue; the decision to build stands.
   - **#417** settled (2026-12-20): decisions on the issue. Instrument names read across every read set to
-    hand: `M` + digits 4-colour (`M01996`, `M05230`), `NB`, `VH` and **`SH`** + digits 2-colour (`SH00525`, 19
+    hand: `M` + digits 4-colour (two MiSeq machines), `NB`, `VH` and **`SH`** + digits 2-colour (the `SH` machine, 19
     samples at 8.9-14.4%, newly found); MiniSeq's `MN` falls to the count. Re-measured on `polytails.py`'s rule,
     the one GRACy counts with, the band is 4-colour at most 0.033% and 2-colour at least 0.282%: 0.1% stays,
     with about 3x either side, not 9x and 4x. Headless: `run_pipeline.py --poly-g {auto,on,off}`, default auto,
