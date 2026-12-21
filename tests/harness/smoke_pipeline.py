@@ -4,7 +4,7 @@ Runs the real command, src/scripts/run_pipeline.py, as a user would, on testData
 merlinVar), with host removal against a stand-in host index, and checks that every sample completed
 every stage, and that each stage folder passes that stage's own smoke checks:
 
-  run           exit code 0; run_summary.tsv: every sample x stage "ok" or "warnings (...)", and
+  run           exit code 0; run_table.tsv: a row per sample, with figures and logs; run_summary.tsv: every sample x stage "ok" or "warnings (...)", and
                 "host reads removed: yes"; run_settings.txt; no scratch folder left
   1_readsFiltering  summaryTable.txt: both samples, read counts never increase from step to step, the
                 original reads cover >= 95% of Merlin with >= 90% mapping (smoke_readsfiltering's bars)
@@ -183,6 +183,26 @@ def check_cleared_by_name(out):
             if str(path) not in known]
 
 
+def check_table(out):
+    """run_table.tsv (#425): a row per sample, every stage's result there, with figures from the real files
+    (annotation has none), and every log named."""
+    path = out / "run_table.tsv"
+    if not path.is_file():
+        return ["no run_table.tsv"]
+    header, *rows = [line.split("\t") for line in path.read_text().splitlines()]
+    want = ["sample"] + list(STAGES) + [stage + " log" for stage in STAGES]
+    if header != want or [row[0] for row in rows] != run_order():
+        return ["run_table.tsv has the columns %s and the samples %s" % (header, [row[0] for row in rows])]
+    problems = []
+    for row in rows:
+        cells = dict(zip(header, row))
+        problems += ["run_table.tsv: %s %s has no figures: %r" % (row[0], stage, cells[stage])
+                     for stage in STAGES if stage != "annotation" and not cells[stage].endswith("]")]
+        problems += ["run_table.tsv: %s %s: no log %r" % (row[0], stage, cells[stage + " log"])
+                     for stage in STAGES if not (cells[stage + " log"] and (out / cells[stage + " log"]).is_file())]
+    return problems
+
+
 def check_run(code, out):
     problems = [] if code == 0 else ["exit code %d, expected 0" % code]
     summary = out / "run_summary.tsv"
@@ -196,6 +216,7 @@ def check_run(code, out):
     if [tuple(r[:2]) for r in rows] != want:
         problems.append("run_summary.tsv rows are %s, expected %s" % ([tuple(r[:2]) for r in rows], want))
     problems += ["%s %s: %s" % tuple(r) for r in rows if len(r) == 3 and not (r[2] == "ok" or r[2].startswith("warnings"))]
+    problems += check_table(out)
     if not (out / "run_settings.txt").is_file():
         problems.append("no run_settings.txt")
     scratch = sorted(str(p.relative_to(out)) for p in out.rglob(".scratch_*"))
