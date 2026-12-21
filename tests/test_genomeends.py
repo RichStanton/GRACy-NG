@@ -7,7 +7,8 @@ from the terminal repeat, are matched with tolerance; the outermost one found gi
 shorter that end is than Merlin's (the shortfall). Per end: complete (shortfall up to 1,000 bp),
 missing end (more), or could not check (no anchor matches, or the check itself failed). When no anchor
 within 10 kb matches, the check looks in to 50 kb on either strand (#309): a large missing end is
-measured, and an end it still can't measure gets its reason.
+measured, and an end it still can't measure gets its reason. An end more than 1,000 bp longer than
+Merlin's is an overlong end (#422), usually repeat sequence run on past the terminal *a*.
 
 The real-sequence tests run blastn from its env (toolrunner.TOOLS), so they skip where it isn't
 installed; the tool-failure test uses a fake tool and runs everywhere.
@@ -83,6 +84,27 @@ class RealSequence(unittest.TestCase):
         self.assertEqual(five.shortfall, -578)
         self.assertEqual(three.outcome, genomeends.COMPLETE)
 
+    # #422: an end that runs on past the terminal *a* into repeat sequence (an overlong end).
+
+    def test_c_repeat_before_the_terminal_a_is_an_overlong_5_prime_end(self):
+        # S8's and S12's shape: the genome starts with Merlin's last 1,700 bp (*c* repeat, then *a*).
+        five, three = self.check(self.merlin[-1700:] + self.merlin)
+        self.assertEqual(five.outcome, genomeends.OVERLONG)
+        self.assertEqual(five.shortfall, -1700)
+        self.assertEqual(three.outcome, genomeends.COMPLETE)
+
+    def test_a_genome_running_on_past_its_3_prime_end_is_an_overlong_3_prime_end(self):
+        five, three = self.check(self.merlin + self.merlin[:1700])
+        self.assertEqual(three.outcome, genomeends.OVERLONG)
+        self.assertEqual(three.shortfall, -1700)
+        self.assertEqual(five.outcome, genomeends.COMPLETE)
+
+    def test_up_to_1000_bp_longer_than_merlin_is_complete(self):
+        # Published genomes other than engineered ones reach about 700 bp longer (TB40/E clone Lisa).
+        five, three = self.check(self.merlin[-900:] + self.merlin)
+        self.assertEqual(five.shortfall, -900)
+        self.assertEqual(five.outcome, genomeends.COMPLETE)
+
     def test_a_missing_5_prime_end_is_measured_past_the_first_anchor(self):
         # The #116 case: the genome starts at Merlin 2,501, beyond the first two anchors.
         five, three = self.check(self.merlin[2500:])
@@ -122,6 +144,16 @@ class RealSequence(unittest.TestCase):
         self.assertEqual(three.reference_position, len(self.merlin) - 15000)
         self.assertEqual(five.outcome, genomeends.COMPLETE)
         self.assertEqual(genomeends.summary_warnings((five, three)), ["3' missing end, about 15,000 bp"])
+
+    def test_a_longer_end_that_doesnt_match_is_not_called_the_expected_length(self):
+        # #422: every 10 kb anchor gone and 14.2 kb unlike Merlin in their place; the deep search finds Merlin
+        # 11,826 on, so the end is about 2.7 kb longer than Merlin's. Not a diagnosable overlong end.
+        five, three = self.check(scrambled(14200) + self.merlin[11500:])
+        self.assertEqual(five.outcome, genomeends.UNCHECKED)
+        self.assertIsNone(five.shortfall)
+        self.assertEqual(five.reason, "about 3 kb longer than expected, and its first 15 kb or so doesn't match "
+                                      "the reference")
+        self.assertEqual(three.outcome, genomeends.COMPLETE)
 
     def test_a_large_missing_5_prime_end_is_measured(self):
         five, three = self.check(self.merlin[15000:])
@@ -166,7 +198,7 @@ class WarningBlock(unittest.TestCase):
                   genomeends.EndCheck("3'", genomeends.UNCHECKED, None, None,
                                       "no reference anchor found within 10 kb of the end"))
         self.assertEqual(genomeends.warning_lines(checks), [
-            "WARNING! Genome ends shorter than the reference (Merlin):\n",
+            "WARNING! Genome ends unlike the reference (Merlin):\n",
             "5' end: missing end, about 2,500 bp (genome starts at Merlin ~2,510)\n",
             "3' end: could not check (no reference anchor found within 10 kb of the end)\n"])
 
@@ -175,6 +207,38 @@ class WarningBlock(unittest.TestCase):
                   genomeends.EndCheck("3'", genomeends.MISSING, 1500, 234146, None))
         self.assertEqual(genomeends.warning_lines(checks)[1:], [
             "3' end: missing end, about 1,500 bp (genome ends at Merlin ~234,150)\n"])
+
+    # #422: an overlong end. No Merlin position (it would be negative, or past Merlin's end).
+
+    def test_an_overlong_5_prime_end_names_the_likely_c_repeat(self):
+        checks = (genomeends.EndCheck("5'", genomeends.OVERLONG, -1656, -1655, None),
+                  genomeends.EndCheck("3'", genomeends.COMPLETE, -40, 235686, None))
+        self.assertEqual(genomeends.warning_lines(checks), [
+            "WARNING! Genome ends unlike the reference (Merlin):\n",
+            "5' end: overlong end, about 1,700 bp before Merlin's start (often c repeat before the terminal a, "
+            "which belongs inside the genome; check before submitting)\n"])
+
+    def test_an_overlong_3_prime_end_names_the_likely_b_repeat(self):
+        # Past the 3' *a*, both paths lead into *b*: the next genome copy's TRL, and the internal
+        # *b′-a′-c′* junction read backwards.
+        checks = (genomeends.EndCheck("5'", genomeends.COMPLETE, 12, 13, None),
+                  genomeends.EndCheck("3'", genomeends.OVERLONG, -1240, 236886, None))
+        self.assertEqual(genomeends.warning_lines(checks)[1:], [
+            "3' end: overlong end, about 1,200 bp after Merlin's end (often b repeat after the terminal a, "
+            "which belongs inside the genome; check before submitting)\n"])
+
+    def test_over_3000_bp_is_more_than_the_terminal_repeat_can_account_for(self):
+        # Merlin's TRS (*c* + *a*) is 2,538 bp; the published BAC clones, opened elsewhere, measure ~31 kb.
+        checks = (genomeends.EndCheck("5'", genomeends.OVERLONG, -30784, -30783, None),
+                  genomeends.EndCheck("3'", genomeends.COMPLETE, -40, 235686, None))
+        self.assertEqual(genomeends.warning_lines(checks)[1:], [
+            "5' end: overlong end, about 30,800 bp before Merlin's start (more than the terminal repeat can "
+            "account for; the genome may be arranged differently from the reference there)\n"])
+
+    def test_3000_bp_still_names_the_repeat(self):
+        checks = (genomeends.EndCheck("5'", genomeends.OVERLONG, -3000, -2999, None),
+                  genomeends.EndCheck("3'", genomeends.COMPLETE, -40, 235686, None))
+        self.assertIn("often c repeat", genomeends.warning_lines(checks)[1])
 
 
 class SummaryWarnings(unittest.TestCase):
@@ -195,6 +259,12 @@ class SummaryWarnings(unittest.TestCase):
         checks = (genomeends.EndCheck("5'", genomeends.COMPLETE, 12, 13, None),
                   genomeends.EndCheck("3'", genomeends.MISSING, 1500, 234146, None))
         self.assertEqual(genomeends.summary_warnings(checks), ["3' missing end, about 1,500 bp"])
+
+    def test_an_overlong_end_with_its_size(self):
+        # #422: S12's measure. Rounded as a missing end's is.
+        checks = (genomeends.EndCheck("5'", genomeends.OVERLONG, -1656, -1655, None),
+                  genomeends.EndCheck("3'", genomeends.COMPLETE, -40, 235686, None))
+        self.assertEqual(genomeends.summary_warnings(checks), ["5' overlong end, about 1,700 bp"])
 
 
 class StageSixWiring(unittest.TestCase):

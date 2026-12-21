@@ -32,7 +32,7 @@ def _load(name):
 gen = _load("make_coverage_gap_fixture")
 h = _load("smoke_assembly")
 
-HEADER = "WARNING! Genome ends shorter than the reference (Merlin):\n"
+HEADER = "WARNING! Genome ends unlike the reference (Merlin):\n"
 
 
 class Fixture(unittest.TestCase):

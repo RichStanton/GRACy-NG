@@ -329,6 +329,7 @@ short form of each warning, and the sample's `logFile.log` has the details.
 | **885 bases (0.4%) covered by fewer than 10 reads** | Those bases rest on little evidence, and some may be wrong. [See below](#low-coverage). |
 | **low coverage not checked** | GRACy couldn't count the reads over the finished genome. The log says why, and the masked copy and the list aren't there. |
 | **5' missing end, about 2,500 bp** | The genome starts later than Merlin does (or, for **3'**, ends earlier) by more than 1,000 bases, because no reads reached that far. |
+| **5' overlong end, about 1,700 bp** | The genome starts before Merlin's start (or, for **3'**, runs on past Merlin's end) by more than 1,000 bases. Published genomes are within about 700 bases of Merlin at either end. Up to 3 kb, it's usually repeat sequence assembled beyond the terminal *a* sequence: the *c* repeat in front of the 5' *a*, or the *b* repeat after the 3' *a*. The virus has that sequence, but inside the genome, not beyond its end. The extra piece is in the genome's length and in every coordinate, the annotation's too. Before you use or submit the genome, align its end to Merlin and cut it back to the terminal *a*. Over 3 kb is more than the repeat can explain. The genome may be arranged differently from Merlin there, so look at it before you trust it. |
 | **5' end not checked** | GRACy couldn't measure that end against Merlin. `logFile.log` gives one of three reasons, [below](#an-end-not-checked). Align the genome to Merlin and look at the end yourself. |
 | **2.5 kb in the genome twice, including UL9 and UL11: possible mixed infection** | The genome holds a region twice, one copy after the other. No virus does. [See below](#mixed-infections). |
 | **duplicated regions not checked** | GRACy couldn't look for regions that are in the genome twice. The log says why. |
@@ -343,6 +344,7 @@ kb in. A large missing end is measured too. If it still can't measure the end, t
 | In `logFile.log` | What it means |
 |:---|:---|
 | `about the expected length, but its last 12 kb or so doesn't match the reference` | The end is as long as it should be, but unlike Merlin. The strain may really differ there, or the assembly may be wrong there. |
+| `about 3 kb longer than expected, and its last 15 kb or so doesn't match the reference` | The end is longer than Merlin's, and unlike Merlin for more than 10 kb, so GRACy can't tell an [overlong end](#warnings) from a strain that differs there or an assembly that's wrong there. |
 | `this part of the genome is arranged differently from the reference` | Near the end, the genome runs the opposite way to Merlin. Some strains have a segment the other way round. |
 | `no reference anchor found within 50 kb of the end` | Nothing near the end resembles Merlin. A very large stretch may be missing, or the genome may be very unlike Merlin there. If the genome is also short (the warning above), a large stretch is missing. |
 

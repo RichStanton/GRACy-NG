@@ -128,7 +128,7 @@ Each module's chapter explains its own:
 |:---|:---|:---|
 | Reads filtering | `no reads match HCMV (Merlin)` | [Chapter 4](04-reads-filtering.md#a-sample-with-no-hcmv-reads) |
 | Genotyping | `low coverage`, `no call in 4 of 13 genes`, `likely mixed infection` | [Chapter 5](05-genotyping.md#warnings) |
-| Assembly | `1 gap left open`, `5' missing end`, `possible mixed infection`, `SPAdes runs failed` | [Chapter 6](06-de-novo-assembly.md#warnings) |
+| Assembly | `1 gap left open`, `5' missing end`, `3' overlong end`, `possible mixed infection`, `SPAdes runs failed` | [Chapter 6](06-de-novo-assembly.md#warnings) |
 | Annotation | `pseudogenes`, `incomplete genes`, `loci missing`, `RNAs not annotated` | [Chapter 7](07-annotation.md#what-the-batch-summary-says) |
 | SNP calling | `2 genes differ from the coding sequences file` | [Chapter 8](08-snp-calling.md#the-three-reference-files) |
 | SNP calling | `low coverage`, `no reads match the reference` | [Chapter 8](08-snp-calling.md#how-much-coverage-you-need) |
