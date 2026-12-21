@@ -106,6 +106,7 @@ explains: `merlinVar` isn't a real virus, and `UL128` is broken in Merlin. Again
 | `--threads` | How many processor cores every stage uses. 8 if not given. |
 | `--memory-gb` | Assembly's memory limit, in GB: at least 4, and 16 if not given. It [doesn't cover every step](06-de-novo-assembly.md#threads-and-memory). |
 | `--adapter1`, `--adapter2` | The adapters to trim, each at least 6 bases. Give both or neither; if they are the same, give it twice. If not given, they are detected. |
+| `--poly-g` | Whether to trim [poly-G tails](04-reads-filtering.md#poly-g-trimming): `auto` decides for each sample from its reads, `on` or `off` for every sample. `auto` if not given. Each sample's reads filtering log says what was decided. |
 | `--assembly-template` | A conf whose assembly settings every sample uses ([chapter 6](06-de-novo-assembly.md#the-conf-file)). GRACy's own if not given. |
 | `--genotyping-db` | The genotyping k-mer database ([chapter 5](05-genotyping.md#the-k-mer-database)). GRACy's own if not given. |
 | `--resume` | Carry on the run in `--out`. See [below](#resuming-a-run). |
@@ -199,9 +200,10 @@ and a finished run only prints its summary. So a job script can always include i
 
 It says why, and changes nothing, if:
 
-- **A setting is different**: the host index or `--no-host-removal`, the adapters, the genotyping database
-  or the assembly template. Only `--threads` and `--memory-gb` can change. To use other settings, start a new
-  run in a new folder.
+- **A setting is different**: the host index or `--no-host-removal`, the adapters, `--poly-g`, the genotyping
+  database or the assembly template. Only `--threads` and `--memory-gb` can change. To use other settings, start
+  a new run in a new folder. A run started before `--poly-g` existed trimmed no poly-G tails: carry it on with
+  `--poly-g off`.
 - **A kept sample's reads have changed size**, or the reads of a sample that still needs filtering are gone.
   After a sample's filtering, its raw reads are no longer needed.
 - **GRACy has been updated since.** The samples wouldn't all be made by the same version. Go back to the

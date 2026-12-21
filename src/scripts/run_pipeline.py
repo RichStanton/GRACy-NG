@@ -57,6 +57,9 @@ def main(argv=None, run_all=fullpipeline.run_all):
     parser.add_argument("--adapter1", default="", help="read 1's adapter, at least 6 bases; give both or neither "
                                                           "(default: trim_galore detects them)")
     parser.add_argument("--adapter2", default="", help="read 2's adapter; if it is the same, give it twice")
+    parser.add_argument("--poly-g", choices=("auto", "on", "off"), default="auto",
+                        help="trim poly-G tails: auto decides each sample from its reads (the instrument, or how many "
+                             "reads end in a G run), on or off for every sample (default auto)")
     parser.add_argument("--assembly-template", default=assemblyconf.DEFAULT_TEMPLATE,
                         help="the conf whose assembly settings every sample uses (default: the bundled assembly.conf)")
     parser.add_argument("--genotyping-db", default=None,
@@ -73,7 +76,7 @@ def main(argv=None, run_all=fullpipeline.run_all):
     settings = fullpipeline.RunSettings(
         reads_dir=args.reads, out_dir=args.out, host_index=args.host_index,
         installation_directory=INSTALLATION_DIRECTORY, threads=args.threads, memory_gb=args.memory_gb,
-        adapter1=args.adapter1, adapter2=args.adapter2, assembly_template=args.assembly_template,
+        adapter1=args.adapter1, adapter2=args.adapter2, poly_g=args.poly_g, assembly_template=args.assembly_template,
         genotyping_db=args.genotyping_db)
     result = run_all(settings, log=lambda text: print(text, flush=True), resume=args.resume,
                      allow_version_change=args.allow_version_change)

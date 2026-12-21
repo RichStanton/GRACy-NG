@@ -400,6 +400,28 @@ class WhatRefuses(Resume):
                      "the contents of the assembly template (%s) differ from the run being resumed" % template,
                      settings=self.settings(**mine))
 
+    def test_poly_g_trimming_changes_the_results(self):
+        # #417: one run is never half trimmed.
+        self.sample("a")
+        self.killed({("a", G): "kill before"})
+        self.refused("poly-G trimming differs from the run being resumed (auto; now off)",
+                     settings=self.settings(poly_g="off"))
+
+    def test_a_run_from_before_poly_g_trimming_was_off(self):
+        # A run recorded without the setting ran with --no_poly_g on every sample: it resumes as off.
+        self.sample("a")
+        self.killed({("a", G): "kill before"})
+        with open(self.path("run_state.jsonl")) as fh:
+            lines = [json.loads(line) for line in fh]
+        for line in lines:
+            line.get("settings", {}).pop("poly-G trimming", None)
+        with open(self.path("run_state.jsonl"), "w") as fh:
+            fh.writelines(json.dumps(line) + "\n" for line in lines)
+        self.refused("poly-G trimming differs from the run being resumed (off: it was started before the setting, "
+                     "with poly-G trimming off; now auto). Add --poly-g off to carry it on")
+        self.run_all(resume=True, settings=self.settings(poly_g="off"))
+        self.assertEqual(self.result.problems, [])
+
     def test_threads_and_memory_may_change(self):
         self.sample("a")
         self.killed({("a", A): "kill before"})

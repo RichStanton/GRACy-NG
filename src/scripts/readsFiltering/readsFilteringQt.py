@@ -123,6 +123,14 @@ class Ui_Form(object):
 		self.runButton = QtWidgets.QPushButton(Form)
 		self.runButton.setGeometry(QtCore.QRect(940, 670, 201, 32))
 		self.runButton.setObjectName("runButton")
+		# #417: whether Trim Galore trims poly-G tails. Auto lets GRACy decide per sample (polygdecision).
+		self.polyGLabel = QtWidgets.QLabel(Form)
+		self.polyGLabel.setGeometry(QtCore.QRect(700, 360, 141, 20))
+		self.polyGLabel.setObjectName("polyGLabel")
+		self.polyGCombo = QtWidgets.QComboBox(Form)
+		self.polyGCombo.setGeometry(QtCore.QRect(700, 380, 112, 28))
+		self.polyGCombo.setObjectName("polyGCombo")
+		self.polyGCombo.addItems(["Auto", "On", "Off"])
 		self.numThreadsCombo = QtWidgets.QComboBox(Form)
 		self.numThreadsCombo.setGeometry(QtCore.QRect(440, 380, 90, 28))
 		self.numThreadsCombo.setObjectName("numThreadsCombo")
@@ -253,6 +261,7 @@ class Ui_Form(object):
 			scratch_dir=None,   # each batch gets its own, below (#144)
 			adapter1=self.adapter1Entry.text(),
 			adapter2=self.adapter2Entry.text(),
+			poly_g=self.polyGCombo.currentText().lower(),
 			bowtie_index=self.bowtieIndexEntry.text(),
 			recoding_file=self.recodingFileEntry.text())
 
@@ -290,7 +299,7 @@ class Ui_Form(object):
 		               self.adaptersTrimmingCheckbox, self.sampleNameRecodingCheckbox, self.readsDeduplicationCheckbox,
 		               self.merlinReferenceAlignmentCheckbox, self.adapter1Entry, self.adapter2Entry,
 		               self.recodingFileEntry, self.recodingButton, self.outputFolderEntry, self.outputFolderButton,
-		               self.bowtieIndexEntry, self.bowtieIndexButton):
+		               self.bowtieIndexEntry, self.bowtieIndexButton, self.polyGCombo):
 			widget.setEnabled(not running)
 		self.runButton.setText("Running\u2026" if running else "Run")
 
@@ -321,6 +330,7 @@ class Ui_Form(object):
 		self.label_5.setText(_translate("Form", "Adapter 1"))
 		self.label_6.setText(_translate("Form", "Adapter 2"))
 		self.label_7.setText(_translate("Form", "Number of threads"))
+		self.polyGLabel.setText(_translate("Form", "Poly-G trimming"))
 		self.label_8.setText(_translate("Form", "Log window"))
 		self.recodingFileEntry.setText(_translate("Form", ""))
 		self.bowtieIndexEntry.setText(_translate("Form", ""))

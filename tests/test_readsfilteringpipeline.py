@@ -562,9 +562,9 @@ class EveryMessageGoesToTheLog(unittest.TestCase):
 
 class TrimGaloreCalls(Batch):
     """How trim_galore is run. #200: `--paired` (it was `-paired`, which only Perl's option parser took). #215:
-    Trim Galore 2.x needs no cutadapt, so no `--path_to_cutadapt`; its poly-G auto-detection is turned off
-    (`--no_poly_g`: it switched on for a 4-colour MiSeq sample at 0.02% of reads, and cut real G runs); and it
-    writes a JSON report beside each text report, both deleted."""
+    Trim Galore 2.x needs no cutadapt, so no `--path_to_cutadapt`; and it writes a JSON report beside each text
+    report, both deleted. Its own poly-G detection never decides (it switched on for a 4-colour MiSeq sample at
+    0.02% of reads, and cut real G runs): #417, GRACy passes `--poly_g` or `--no_poly_g` per sample."""
 
     def setUp(self):
         super().setUp()
@@ -604,6 +604,35 @@ class TrimGaloreCalls(Batch):
     def test_given_adapters(self):
         (args,) = self.trim_galore_args(adapter1="AGATCGGAAGAGC", adapter2="AGATCGGAAGAGC")
         self.assertEqual(args[:6], ["--paired", "--no_poly_g", "-a", "AGATCGGAAGAGC", "-a2", "AGATCGGAAGAGC"])
+
+    # #417: GRACy decides poly-G trimming per sample (utils/polygdecision.py) and passes it on.
+    TWO_COLOUR_1 = "@VH00001:330:X:1:1101:1:1000\nACGT\n+\nIIII\n@VH00001:330:X:1:1101:2:1000\nACGT\n+\nIIII\n"
+
+    def poly_g_args(self, read1, **overrides):
+        self.run_batch([self.pair("a", read1=read1)], trimming=True, installation_directory=self.inst.dir,
+                       **overrides)
+        with open(self.calls) as fh:
+            return [line.split() for line in fh]
+
+    def test_a_two_colour_sample_is_trimmed_of_its_poly_g_tails(self):
+        (args,) = self.poly_g_args(self.TWO_COLOUR_1)
+        self.assertEqual(args[:2], ["--paired", "--poly_g"])
+        self.assertIn("Poly-G trimming on: two-colour sample (instrument VH00001)", self.lines)
+
+    def test_with_given_adapters_too(self):
+        (args,) = self.poly_g_args(self.TWO_COLOUR_1, adapter1="AGATCGGAAGAGC", adapter2="AGATCGGAAGAGC")
+        self.assertEqual(args[:3], ["--paired", "--poly_g", "-a"])
+
+    def test_the_setting_overrides_the_reads(self):
+        (args,) = self.poly_g_args(self.TWO_COLOUR_1, poly_g="off")
+        self.assertEqual(args[:2], ["--paired", "--no_poly_g"])
+        self.assertIn("Poly-G trimming off: set to off, not decided from the reads", self.lines)
+
+    def test_a_sample_judged_four_colour_is_not(self):
+        (args,) = self.poly_g_args(GOOD_1)
+        self.assertEqual(args[:2], ["--paired", "--no_poly_g"])
+        self.assertIn("Poly-G trimming off: four-colour sample: instrument r1/1 not known, and 0.000% of the "
+                      "first 2 reads end in a poly-G tail (under 0.1%)", self.lines)
 
     def test_the_shortest_adapters(self):
         (args,) = self.trim_galore_args(adapter1="AGATCG", adapter2="AGATCT")

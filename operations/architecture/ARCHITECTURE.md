@@ -55,9 +55,12 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
   nothing else: the longest stretch at its end, of at least 10 bases, at least 90% G (#337). C tails are cut
   the same way. (Not "polyN tail" or "G run".)
 - **Two-colour sample**: a sample off a sequencer whose chemistry calls a base it saw no signal for as
-  a G (NextSeq, NovaSeq), so its reads can carry poly-G tails. A **four-colour sample** (MiSeq, HiSeq)
-  cannot: a G run in its reads is the sample's own sequence. The read headers name the instrument, which
-  is what tells the two apart (#417). (Not "2-colour run" or "the chemistry".)
+  a G (NextSeq, NovaSeq, MiSeq i100), so its reads can carry poly-G tails. A **four-colour sample** (MiSeq,
+  HiSeq) cannot: a G run in its reads is the sample's own sequence. Reads filtering trims poly-G tails
+  only from a two-colour sample, deciding per sample (`polygdecision.py`, #417): the first read name's
+  instrument, matched in full, where we hold read data for it (`M` + digits four-colour; `NB`, `VH`, `SH` +
+  digits two-colour); otherwise the share of the first 1,000,000 reads of read 1 ending in a poly-G tail,
+  two-colour at 0.1% or more. (Not "2-colour run" or "the chemistry".)
 - **Assembly reads**: a sample's reads that are cleaned, assembled and used for every consensus
   (`Read*_toAssemble` in its conf).
 - **Fill reads**: a sample's reads used only to close gaps (`Read*_toFill` in its conf), which may
