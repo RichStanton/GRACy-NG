@@ -851,7 +851,8 @@ checked first (`check_inputs`). A failure skips only the stages that need it (`N
 filtering left with nothing to work on (no HCMV reads, or no reads) skips the rest, which doesn't count
 against the exit code (#289).
 Each finished stage is added to the **run record** (`run_state.jsonl`, `utils/runrecord.py`), and
-`run_summary.tsv` is rewritten from it. `--resume` (#236,
+`run_summary.tsv` is rewritten from it, and so is `run_table.tsv` (#425): a row per sample, a column per
+stage, with key figures that `utils/runfigures.py` reads from the stages' own files. `--resume` (#236,
 [ADR-0011](../decisions/ADR-0011-resume-from-a-run-record.md)) keeps the stages recorded as finished and
 runs the rest in two passes: the stages that never finished, then those that failed and the ones waiting for
 them. Just before a stage runs again, the earlier attempt's files are deleted by name (`stage_files`: **a

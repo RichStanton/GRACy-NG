@@ -131,6 +131,7 @@ Everything goes in the output folder:
 | File | What it is |
 |:-----|:--------------|
 | `run_settings.txt` | Every value used, the GRACy version, the tool versions, and the command. |
+| `run_table.tsv` | The whole run at a glance: a row for each sample, a column for each stage. Start here. See [below](#the-run-table). |
 | `run_summary.tsv` | How each stage of each sample ended. See [below](#the-run-summary). |
 | `run_state.jsonl` | GRACy's own record of the run, which `--resume` needs. Don't edit or delete it. |
 | A folder for each stage | What that module's window would have written, with its own `batch_summary.txt`. |
@@ -147,6 +148,27 @@ Read each stage folder as the module's chapter explains:
 
 `run_settings.txt` is the record to keep with your results: it says exactly what was run, and with which
 version of GRACy and of every tool.
+
+### The run table
+
+`run_table.tsv` has a row for each sample and a column for each stage. A spreadsheet program shows it best.
+Each cell gives how the stage ended, in the words [below](#the-run-summary), then its main figures in square
+brackets:
+
+| Stage | Figures |
+|:-----|:--------------|
+| Reads filtering | The reads you gave, the share removed as host, the reads kept, and those left after deduplication. |
+| Assembly | The genome's length, and how many of its bases are unknown (`N`). |
+| Genotyping | The [average coverage](05-genotyping.md), how much of Merlin the reads cover, and how many genes have a genotype. |
+| Annotation | None: its warnings say what to check. |
+| SNP calling | The number of SNPs, in genes or not. |
+
+For example, an assembly's cell might read `warnings (1 gap left open) [235,102 bp, 1,250 unknown (N)]`.
+
+After the stages, a column for each says where its log is in the output folder, so you can find the detail.
+
+The table is rewritten as each stage ends. Every sample is in it from the start: an empty cell is a stage that
+hasn't finished.
 
 ### The run summary
 

@@ -8,6 +8,7 @@ each stage's outputs go to its own folder, which reads as that stage's window wo
     <out>/run_settings.txt      every value used, the GRACy commit, the env locks, the command line
     <out>/run_state.jsonl       the run record (runrecord.py): what each sample's stage did, and from what
     <out>/run_summary.tsv       the same for reading, rewritten as each sample finishes each stage
+    <out>/run_table.tsv         the same with key figures, as a row per sample and a column per stage (#425)
     <out>/1_readsFiltering/  2_assembly/  3_genotyping/  4_annotation/  5_snpCalling/<sample>/
 
 A stage that fails skips the stages that need it, for that sample only (NEEDS); the other samples, and
@@ -36,6 +37,7 @@ import lowcoverage
 import pathcheck
 import readpairs
 import readsfilteringpipeline
+import runfigures
 import runlock
 import runrecord
 import scratchfolder
@@ -90,6 +92,7 @@ USES = {FILTERING: (), ASSEMBLY: ("filtered", "deduplicated"), GENOTYPING: ("fil
 SCRATCH = {FILTERING: "readsfiltering", ASSEMBLY: "assembly", GENOTYPING: "genotyping",
            ANNOTATION: "annotation", SNP_CALLING: "snpcalling"}
 SUMMARY_NAME = "run_summary.tsv"
+TABLE_NAME = "run_table.tsv"
 SETTINGS_NAME = "run_settings.txt"
 ENVS = ("app", "current", "tools", "spades", "lofreq", "legacy")
 
@@ -369,6 +372,37 @@ def stage_files(stage, name, settings):
     return [os.path.join(folder, entry) for entry in names]
 
 
+def log_path(stage, name, settings):
+    """The log a stage writes for one sample."""
+    filtered = name + settings.filtered_suffix()
+    return os.path.join(stage_dir(settings, stage, name), {
+        FILTERING: name + "_logFile.txt",
+        ASSEMBLY: os.path.join(name, "logFile.log"),
+        GENOTYPING: filtered + "_1_logFile.txt",
+        ANNOTATION: name + "_genome.fasta_logFile.txt",
+        SNP_CALLING: filtered + "_logFile.txt"}[stage])
+
+
+def _figures(stage, sample, settings):
+    """A completed stage's key figures for run_table.tsv, or "" if they can't be read: the table is for
+    reading, so whatever is wrong with a figure never stops a run."""
+    folder = stage_dir(settings, stage, sample.name)
+    filtered = os.path.join(folder, sample.name + settings.filtered_suffix())
+    try:
+        if stage == FILTERING and sample.statistics is not None:
+            labels, _ = readsfilteringpipeline._statistics_rows(filtering_settings(settings, scratch_dir=""))
+            return runfigures.reads_filtering(dict(zip(labels, sample.statistics)))
+        if stage == ASSEMBLY and sample.genome is not None:
+            return runfigures.assembly(sample.genome)
+        if stage == GENOTYPING:
+            return runfigures.genotyping(filtered + "_1_IDCard.txt", log_path(stage, sample.name, settings))
+        if stage == SNP_CALLING:
+            return runfigures.snp_calling(filtered + "_SNPs.vcf")
+    except Exception:
+        pass
+    return ""
+
+
 def _remove(path):
     if os.path.isdir(path) and not os.path.islink(path):
         shutil.rmtree(path)
@@ -414,6 +448,7 @@ class _Run:
         self.samples = [Sample(name, one, two) for name, one, two in _samples(settings, record)]
         for sample in self.samples:
             self._restore(sample)
+        self._figures = {}     # (sample name, stage) -> its figures, read once for run_table.tsv
         self.made_again = []   # (sample name, stage): kept, but some of what it made is gone and needed
         self.passes = self._plan()
 
@@ -564,7 +599,9 @@ class _Run:
             if stage == FILTERING:
                 event["statistics"], event["reads"] = sample.statistics, sizes
         self.record.add(event)
+        self._figures.pop((sample.name, stage), None)   # an earlier attempt's
         self.write_run_summary()
+        self.write_run_table()
 
     def rows(self):
         """(sample, stage, result text) for every stage with a result, in the samples' order."""
@@ -581,6 +618,34 @@ class _Run:
             fh.write("sample\tstage\tresult\n")
             fh.writelines("\t".join(row) + "\n" for row in self.rows())
         os.replace(path + ".new", path)
+
+    def write_run_table(self):
+        """run_table.tsv, whole (#425): a row for every sample, with each stage's result and figures, then
+        each stage's log. A stage that hasn't finished is an empty cell."""
+        path = os.path.join(self.settings.out_dir, TABLE_NAME)
+        with open(path + ".new", "w") as fh:
+            fh.write("\t".join(["sample", *STAGES, *(stage + " log" for stage in STAGES)]) + "\n")
+            for sample in self.samples:
+                fh.write("\t".join([sample.name, *(self._cell(sample, stage) for stage in STAGES),
+                                    *(self._log_cell(sample, stage) for stage in STAGES)]) + "\n")
+        os.replace(path + ".new", path)
+
+    def _cell(self, sample, stage):
+        event = self.record.latest(sample.name, stage)
+        if event is None:
+            return ""
+        text = " ".join(event["text"].split())   # a failure's reason can hold line breaks or tabs
+        if event["status"] != "done":
+            return text
+        key = (sample.name, stage)
+        if key not in self._figures:
+            self._figures[key] = _figures(stage, sample, self.settings)
+        return text + (" [%s]" % self._figures[key] if self._figures[key] else "")
+
+    def _log_cell(self, sample, stage):
+        path = log_path(stage, sample.name, self.settings)
+        finished = self._status(sample, stage) in ("done", "FAILED")
+        return self.record.relative(path) if finished and os.path.isfile(path) else ""
 
     def write_batch_summaries(self):
         """Each stage folder's batch_summary.txt, and reads filtering's summaryTable.txt, for the whole run."""
@@ -673,10 +738,12 @@ def _run_all(settings, log, stages, command_line, resume, allow_version_change, 
         run.start(" ".join(sys.argv) if command_line is None else command_line)
         _remove_scratch(settings)
     run.write_run_summary()
+    run.write_run_table()
     run.run()
     run.write_batch_summaries()
     log("\n".join(["\nRun summary (%s):" % os.path.join(settings.out_dir, SUMMARY_NAME)]
-                  + ["  %s\t%s\t%s" % row for row in run.rows()]))
+                  + ["  %s\t%s\t%s" % row for row in run.rows()]
+                  + ["The same with key figures, a row per sample: %s" % os.path.join(settings.out_dir, TABLE_NAME)]))
     return RunResult([], run.rows(), 0 if run.complete() else 1)
 
 

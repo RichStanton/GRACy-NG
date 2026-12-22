@@ -317,7 +317,7 @@ manifest in `tests/expected/`. Pure parts are unit-tested in `test_module_smoke.
   against a seeded random 10 kb stand-in host index. Not reads filtering's Merlin window: in a full run
   that would remove 10 kb of the reads assembly and genotyping need, so here host removal runs and
   removes next to nothing. Requires exit code 0, every sample × stage `ok` or `warnings (...)` in
-  `run_summary.tsv`, and no scratch folder left. Each stage folder must then pass that stage's own smoke
+  `run_summary.tsv`, a full row per sample in `run_table.tsv` (#425), and no scratch folder left. Each stage folder must then pass that stage's own smoke
   checks, reused from its harness: reads filtering's read counts and Merlin breadth and mapping; a
   plausible genome per sample (assembly); the ID cards against Merlin's genotypes (genotyping); the
   canonical genes and gene count (annotation). SNP calling, in `5_snpCalling/<sample>/`, must have used
