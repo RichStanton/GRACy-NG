@@ -333,7 +333,7 @@ short form of each warning, and the sample's `logFile.log` has the details.
 | **5' end not checked** | GRACy couldn't measure that end against Merlin. `logFile.log` gives one of three reasons, [below](#an-end-not-checked). Align the genome to Merlin and look at the end yourself. |
 | **2.5 kb in the genome twice, including UL9 and UL11: possible mixed infection** | The genome holds a region twice, one copy after the other. No virus does. [See below](#mixed-infections). |
 | **duplicated regions not checked** | GRACy couldn't look for regions that are in the genome twice. The log says why. |
-| **3 of 10 SPAdes runs failed (out of memory)** | Stage 2 runs SPAdes ten times, on different numbers of reads, and keeps the best result. Some of those runs failed, so the best of the others was used. `logFile.log` lists them. If they ran out of memory, choose a higher **Memory limit (GB)** and run the sample again. |
+| **3 of 10 SPAdes runs failed (out of memory)** | Stage 2 runs SPAdes ten times, on different numbers of reads, and keeps the best result. Some of those runs failed, or ended without assembling anything (`no scaffolds` in the log), which happens when a sample has very few reads. The best of the others was used. `logFile.log` lists them. If they ran out of memory, choose a higher **Memory limit (GB)** and run the sample again. |
 | **intermediate files not all removed** | The genome is fine. Some files couldn't be deleted, and `logFile.log` names them. They may be SPAdes' `outputSpades_…` folders in the sample's folder, which stage 2 removes. On a network (NFS) drive that happens when another program still has a file in one open. Delete the folders by hand. |
 
 ### An end not checked

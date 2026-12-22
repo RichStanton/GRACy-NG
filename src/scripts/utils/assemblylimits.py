@@ -19,6 +19,7 @@ MIN_MEMORY_GB = 4
 FAILURES_FILE = "spadesFailures.txt"   # getBestAssembly.py's list for the pipeline, in the sample folder
 SPADES_OUTPUT = "outputSpades_*"       # getBestAssembly.py's SPAdes runs' folders, in the sample folder
 OUT_OF_MEMORY = "out of memory"
+NO_SCAFFOLDS = "no scaffolds"   # SPAdes ended well but assembled nothing (#427)
 
 # How SPAdes 4.2 says it ran out, in its spades.log. Every log has "Memory limit set to", so not that.
 _RAN_OUT = re.compile(r"unable to allocate|cannot allocate memory|bad_alloc|not enough memory|out of memory|"

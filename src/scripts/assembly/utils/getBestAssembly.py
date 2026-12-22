@@ -8,7 +8,6 @@ import assemblylimits  # noqa: E402
 from toolrunner import ToolRunner, ToolError  # noqa: E402
 
 
-from itertools import groupby
 import numpy
 
 read1 = sys.argv[1]
@@ -19,7 +18,7 @@ memoryGb = sys.argv[6]
 runner = ToolRunner(installationDirectory)   # #12: tool failures raise instead of passing silently
 
 outfile = open(sys.argv[3],"w")
-outfile.write("RunNumber\tSubSampledReads\tN50\tLongestScaffold\n")
+outfile.write("RunNumber\tSubSampledReads\tN50\tLongestScaffold\tN\n")
 
 #get total number of reads
 print("Retrieving number of reads....")
@@ -55,54 +54,32 @@ for b in range(2):
             outOfMemory = assemblylimits.ran_out_of_memory("outputSpades_"+str(a)+"_"+str(b))
             failures.append(assemblylimits.SpadesFailure(
                 a, b+1, assemblylimits.OUT_OF_MEMORY if outOfMemory else "exit "+str(exc.returncode)))
-        longestScaffold = 0
-        if os.path.isfile("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") == True:
-            # Closed when read: on NFS an open file keeps its folder from being removed (#412).
-            with open("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") as scaffoldsFile:
-                line = scaffoldsFile.readline()
-                line = scaffoldsFile.readline()
-                longestScaffold += len(line)
-                while not line[0] == ">":
-                    line = scaffoldsFile.readline()
-                    longestScaffold += len(line)
+        scaffolds = "./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta"
+        # Each run's scaffolds, read once (#427: one scaffold, or an empty file, crashed the old reading).
+        # Closed when read: on NFS an open file keeps its folder from being removed (#412).
+        sequences = []
+        if os.path.isfile(scaffolds):
+            with open(scaffolds) as fh:   # SeqIO.parse given a path leaves it open
+                sequences = [str(record.seq) for record in SeqIO.parse(fh, "fasta")]
+        if not sequences:
+            if not (failures and failures[-1][:2] == (a, b+1)):   # SPAdes ended well but assembled nothing (#427)
+                failures.append(assemblylimits.SpadesFailure(a, b+1, assemblylimits.NO_SCAFFOLDS))
+            continue
+        lengths = sorted((len(seq) for seq in sequences), reverse=True)
+        longestScaffold = lengths[0]
+        if longestScaffold > bestLength:
+            bestLength = longestScaffold
+            bestAssembly_length = scaffolds
+        # N50: the length of the scaffold that takes the running total, longest first, to half the total.
+        csum = numpy.cumsum(lengths)
+        n50 = lengths[int(numpy.argmax(csum >= int(sum(lengths)/2)))]
+        numN = str(sum(seq.upper().count("N") for seq in sequences))
+        print(a,n50,longestScaffold,numN)
+        outfile.write(str(b)+"\t"+str(a)+"\t"+str(n50)+"\t"+str(longestScaffold)+"\t"+numN+"\n")
+        if n50 > bestN50:
+            bestN50 = n50
+            bestAssemblyN50 = scaffolds
 
-            if longestScaffold > bestLength:
-                bestLength = longestScaffold
-                bestAssembly_length = "./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta"
-
-            #os.system(installationDirectory+"resources/getN50 ./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta >N50.txt")
-            lengths = []
-            with open("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") as fasta:
-                faiter = (x[1] for x in groupby(fasta, lambda line: line[0] == ">"))
-                
-                for record in faiter:
-                    ## join sequence lines
-                    seq = "".join(s.strip() for s in next(faiter))
-                    lengths.append(len(seq))
-
-            ## sort contigs longest>shortest
-            all_len=sorted(lengths, reverse=True)
-            csum=numpy.cumsum(all_len)
-
-            n2=int(sum(lengths)/2)
-
-            # get index for cumsum >= N/2
-            csumn2=min(csum[csum >= n2])
-            ind=numpy.where(csum == csumn2)
-
-            # The cumulative sum rises strictly, so exactly one index matches: ind[0][0] (numpy 2
-            # refuses int() of a 1-element array, which numpy 1.21 allowed; #193).
-            n50 = all_len[int(ind[0][0])]
-            # Was `fold -1 FILE | grep -c N`: the number of "N" characters in the whole file.
-            with open("./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta") as scaffolds:
-                numN = str(scaffolds.read().count("N"))
-            print(a,n50,longestScaffold,numN)
-            outfile.write(str(b)+"\t"+str(a)+"\t"+str(n50)+"\t"+str(longestScaffold)+"\t"+str(numN)+"\n")
-            if n50 > bestN50:
-                bestN50 = n50
-                bestAssemblyN50 = "./outputSpades_"+str(a)+"_"+str(b)+"/scaffolds.fasta"
-
-        
 
 outfile.close()
 print("The best assembly for N50 is in ",bestAssemblyN50)

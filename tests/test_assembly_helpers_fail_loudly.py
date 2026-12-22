@@ -102,10 +102,9 @@ class TestGetBestAssembly(HelperTestCase):
             self.assertIn(">NODE_1", fh.read())
         with open(os.path.join(self.work, "stats.txt")) as fh:
             rows = fh.read().splitlines()
-        # header + one row per successful run (2 passes x size 25). Values are what the code
-        # computed before #12: N50 10; "longest scaffold" 19 (an existing quirk: it also counts
-        # the next header line); N count 4 (includes the N in each header, as fold|grep -c did).
-        self.assertEqual(rows[1:], ["0\t25\t10\t19\t4", "1\t25\t10\t19\t4"])
+        # header + one row per successful run (2 passes x size 25): N50 10, longest scaffold 10 and N
+        # count 2 (#427: before, 19 and 4, counting the next header line and the headers' N).
+        self.assertEqual(rows[1:], ["0\t25\t10\t10\t2", "1\t25\t10\t10\t2"])
         # The SPAdes folders are left for the pipeline's stage 2 to remove, best effort (#412).
         self.assertEqual(sorted(d for d in os.listdir(self.work) if d.startswith("outputSpades")),
                          ["outputSpades_25_0", "outputSpades_25_1"])
