@@ -1,13 +1,17 @@
-src/conda/
-src/conda2/
-src/miniforge/
-src/condaApp/
-src/condaCurrent/
-src/condaTools/
-src/condaLegacy/
-src/condaLofreq/
-src/condaSpades/
-src/condaDocs/
+# The environments install.sh builds, and Miniforge: tens of thousands of files each. No trailing
+# slash, so a symlink of the same name is ignored too -- a git worktree has no environments of its
+# own and links each to the main checkout's, and such a link committed by `git add -A src` is
+# self-referential, so the next checkout replaces a real environment with a link to itself (#437).
+src/conda
+src/conda2
+src/miniforge
+src/condaApp
+src/condaCurrent
+src/condaTools
+src/condaLegacy
+src/condaLofreq
+src/condaSpades
+src/condaDocs
 .claude/settings.local.json
 
 # Local backups from the Windows->WSL consolidation (kept on disk, not tracked)

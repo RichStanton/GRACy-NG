@@ -8,6 +8,7 @@ only, was replaced by samtools in #200). These are text checks on the repo: they
 
 import os
 import re
+import shutil
 import sys
 import unittest
 
@@ -258,10 +259,30 @@ class TheInstaller(unittest.TestCase):
 
     def test_every_env_folder_and_miniforge_are_ignored(self):
         # Each holds tens of thousands of files: untracked, they swamp git (and VS Code's git view).
+        # Without a trailing slash, so that a *symlink* of that name is ignored too: a worktree has no
+        # environments of its own and links each to the main checkout's, and a pattern ending in a slash
+        # matches only a directory. Committed, such a link is self-referential, and the next checkout
+        # replaces the real environment with a link to itself (#437).
         ignored = {line.strip() for line in read(".gitignore").splitlines()}
         for folder in list(ENVS.values()) + ["miniforge"]:
             with self.subTest(folder=folder):
-                self.assertIn("src/%s/" % folder, ignored)
+                self.assertIn("src/%s" % folder, ignored)
+
+    def test_git_ignores_a_symlink_at_an_env_path(self):
+        """The behaviour the patterns are for, asked of git itself rather than of the file's text."""
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="gitignore_") as tmp:
+            run = lambda *a: subprocess.run(a, cwd=tmp, capture_output=True, text=True)   # noqa: E731
+            run("git", "init", "-q", ".")
+            shutil.copy(os.path.join(REPO, ".gitignore"), os.path.join(tmp, ".gitignore"))
+            os.makedirs(os.path.join(tmp, "src"))
+            for folder in list(ENVS.values()) + ["miniforge"]:
+                link = os.path.join(tmp, "src", folder)
+                os.symlink(os.path.join(tmp, "src", folder), link)   # as a worktree's link ends up
+                with self.subTest(folder=folder):
+                    self.assertEqual(run("git", "check-ignore", "-q", "src/" + folder).returncode, 0,
+                                     "git would let `git add -A src` commit src/%s" % folder)
 
     def test_gracy_runs_on_the_app_env(self):
         self.assertIn('echo "#!"$installationPath"/src/condaApp/bin/python" >GRACy.py', self.text)
