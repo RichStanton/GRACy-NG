@@ -1,13 +1,14 @@
-src/conda/
-src/conda2/
-src/miniforge/
-src/condaApp/
-src/condaCurrent/
-src/condaTools/
-src/condaLegacy/
-src/condaLofreq/
-src/condaSpades/
-src/condaDocs/
+# The envs install.sh makes. No trailing slash: a symlink to an env must be ignored too (#434)
+src/conda
+src/conda2
+src/miniforge
+src/condaApp
+src/condaCurrent
+src/condaTools
+src/condaLegacy
+src/condaLofreq
+src/condaSpades
+src/condaDocs
 .claude/settings.local.json
 
 # Local backups from the Windows->WSL consolidation (kept on disk, not tracked)

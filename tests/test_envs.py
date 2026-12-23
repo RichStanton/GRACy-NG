@@ -8,7 +8,10 @@ only, was replaced by samtools in #200). These are text checks on the repo: they
 
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +21,7 @@ import toolrunner  # noqa: E402
 
 ENVS = {"app": "condaApp", "current": "condaCurrent", "tools": "condaTools", "spades": "condaSpades",
         "legacy": "condaLegacy", "lofreq": "condaLofreq"}
+ENV_FOLDERS = sorted(ENVS.values()) + ["condaDocs", "miniforge"]   # condaDocs: docs/manual/build.sh makes it
 CHANNELS = ("https://conda.anaconda.org/conda-forge/", "https://conda.anaconda.org/bioconda/")
 # Held at today's versions in step 1 (the old base env's, #193): the tool steps #194-#200 move them.
 TOOL_VERSIONS = {
@@ -256,12 +260,33 @@ class TheInstaller(unittest.TestCase):
         # conda_ is conda with the scratch HOME, so no user config reaches the install (#193)
         self.assertIn('conda_ () { HOME="$condaHome" XDG_CONFIG_HOME="$condaHome" ./src/miniforge/bin/conda "$@"; }', self.text)
 
-    def test_every_env_folder_and_miniforge_are_ignored(self):
-        # Each holds tens of thousands of files: untracked, they swamp git (and VS Code's git view).
-        ignored = {line.strip() for line in read(".gitignore").splitlines()}
-        for folder in list(ENVS.values()) + ["miniforge"]:
-            with self.subTest(folder=folder):
-                self.assertIn("src/%s/" % folder, ignored)
+    def test_every_env_is_ignored_as_a_folder_and_as_a_symlink(self):
+        # As a folder: each holds tens of thousands of files, which swamp git (and VS Code's git view).
+        # As a symlink, how a worktree borrows a checkout's envs: `src/condaApp/` doesn't match one (#434).
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run(["git", "init", "-q", tmp], check=True)
+            shutil.copy(os.path.join(REPO, ".gitignore"), tmp)
+            for kind in ("folder", "link"):
+                src = os.path.join(tmp, "src")
+                os.mkdir(src)
+                for name in ENV_FOLDERS:
+                    path = os.path.join(src, name)
+                    if kind == "folder":
+                        os.mkdir(path)
+                        open(os.path.join(path, "file"), "w").close()
+                    else:
+                        os.symlink("/nowhere/" + name, path)
+                seen = subprocess.run(["git", "status", "--porcelain", "-uall", "src"], cwd=tmp, check=True,
+                                      capture_output=True, text=True).stdout
+                with self.subTest(kind=kind):
+                    self.assertEqual(seen, "")
+                shutil.rmtree(src)
+
+    def test_no_env_is_tracked(self):
+        # A tracked env replaces the user's installed one when they update (#434).
+        tracked = subprocess.run(["git", "ls-files", "--"] + ["src/" + name for name in ENV_FOLDERS], cwd=REPO,
+                                 check=True, capture_output=True, text=True).stdout.split()
+        self.assertEqual(tracked, [])
 
     def test_gracy_runs_on_the_app_env(self):
         self.assertIn('echo "#!"$installationPath"/src/condaApp/bin/python" >GRACy.py', self.text)
