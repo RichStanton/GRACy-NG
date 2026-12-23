@@ -75,6 +75,9 @@ the same inputs where you rely on them:
 - **Your reads are never overwritten**, even if you choose their own folder as the output folder.
 - **The adapters you enter are checked**: give both, of at least 6 bases. Upstream GRACy ignored a single
   or a short one without saying so.
+- **Poly-G tails are trimmed** from the reads of two-colour sequencers (NextSeq, NovaSeq, MiSeq i100), where
+  they aren't real sequence. GRACy decides for each sample, or you can set it yourself ([Poly-G
+  trimming](04-reads-filtering.md#poly-g-trimming)). Upstream GRACy left them in the filtered reads.
 - **The recoding file is checked** before anything runs, and any wrong line is named.
 - **A sample with no HCMV reads completes with a warning** that says so, instead of an unclear failure.
 - **The summary table** is correct (see [above](#results-you-made-with-upstream-gracy)).
@@ -161,6 +164,9 @@ the same inputs where you rely on them:
 - **Gene finding is stricter**: a gene that isn't there is reported missing, not annotated on a weak
   match, and a gene cut short is no longer called valid. A gene that can't be aligned no longer makes
   the batch hang. Lowercase sequence and known non-ATG starts, such as `UL30A`'s, are handled.
+- **If exonerate, the tool that places the genes, fails on a gene**, GRACy says so, and that gene is
+  incomplete or missing; the rest of the genome is annotated as usual ([Exonerate
+  failed](07-annotation.md#exonerate-failed)). Upstream GRACy didn't check whether it had worked.
 
 ### SNP calling
 
