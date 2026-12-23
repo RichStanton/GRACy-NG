@@ -3,7 +3,7 @@ message: >-
   If you use GRACy-NG in a publication, please cite both the original GRACy paper (the preferred
   citation below) and GRACy-NG, the version you used.
 title: "GRACy-NG: Genome Reconstruction and Annotation of Cytomegalovirus, a fork of GRACy"
-version: "1.0.0"
+version: "1.0.1"
 type: software
 authors:
   - family-names: Camiolo
