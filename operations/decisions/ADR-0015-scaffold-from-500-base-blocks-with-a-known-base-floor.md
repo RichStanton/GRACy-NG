@@ -83,3 +83,30 @@ still reports the clearest form of that.
   bases fails and one at 150,000 goes on, and nothing in between was observed to need judging.
 - **#410** covers the remaining gap: a delivered genome much shorter than Merlin is still reported only as
   a missing end, not as a short genome.
+
+## Addendum — 2026-12-23: the floor also judges the contigs, when no scaffold gets built (#431)
+
+Decision 2 states the floor as a property of a scaffold, and decision 3 adds ragout placing no contig as
+0 known bases. Both assume the scaffolding step ran. It may instead **fail before any scaffold exists**:
+`createCenterScaffold.py` assembles the reads that map to Merlin 190,000–200,000 before ragout runs, and on a
+sample with almost no HCMV that centre read set is too thin for SPAdes, which aborts with `Invalid kmer
+coverage histogram` rather than returning an empty assembly. The user then reads a C++ stack trace where
+decision 2 promises a sentence.
+
+So when the scaffolding step fails for any reason other than decision 3's two ragout phrases, the **same
+150,000 floor is applied to the sample's contigs** (`2_spadesAssembly/scaffolds.fasta`, what stage 3 scaffolds
+from). Below it the sample fails as too thin, with its own sentence — the contigs hold so many known bases,
+not "the scaffold" — and at or above it the tool's failure is re-raised untouched. The floor needs no
+recalibration: in the maintainer's Dec2025 run of 16 samples the same separation appears in the contigs as
+ADR-0015 found in the scaffolds — the 14 samples that deliver a genome hold 231,068–250,357 known bases, and
+the two that fail hold 1,861 and 4,319.
+
+**Why measure the evidence instead of reading the tool's message.** Matching `Invalid kmer coverage histogram`
+would work only until SPAdes rewords it or a thin sample finds another way to abort; #298 had already added one
+such phrase for running out of memory. The sample's own contigs answer the question the message only hints at.
+
+**Accepted trade-off.** The final scaffold also carries a piece from the centre assembly, up to the 10,000 bases
+of that window, which the contigs do not contain. So contigs under the floor do not *prove* a scaffold under it:
+in a band of at most ~10 kb below the floor, a genuine tool fault could be reported as a thin sample. The sample
+has already failed by the time this is measured, so the cost is a less accurate explanation, never a lost genome,
+and the tool's own error stays in `tools.log`. The measured run has nothing between 4,319 and 231,068.
