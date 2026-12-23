@@ -350,8 +350,18 @@ def _scaffold(s):
 		except ToolError as exc:
 			# Ragout placing no contig at all is this sample being too thin, not a tool fault, and it
 			# leaves no scaffold to measure: it fails as 0 known bases (#407). Its error stays in
-			# tools.log, and any other failure stays a plain ToolError.
+			# tools.log either way.
 			if not scaffoldcheck.nothing_placed(exc):
+				# The step can also fail before any scaffold exists: on a sample with almost no HCMV
+				# the centre read set is too thin for SPAdes, which aborts rather than assembling
+				# nothing. The floor then has nothing to measure, so judge the evidence the scaffold
+				# would have been built from -- the sample's own contigs (#431, ADR-0015 addendum).
+				# Above the floor the failure is a fault to investigate, and stays a plain ToolError.
+				contigs = "../2_spadesAssembly/scaffolds.fasta"
+				problem = (scaffoldcheck.contigs_too_short(scaffoldcheck.known_bases_in(contigs))
+				           if os.path.exists(contigs) else None)
+				if problem:
+					raise scaffoldcheck.ScaffoldTooShort(problem) from exc
 				raise
 			raise scaffoldcheck.ScaffoldTooShort(scaffoldcheck.too_short(0)) from exc
 		# The scaffold must hold enough of the sample's own sequence to build a genome from (#407,
