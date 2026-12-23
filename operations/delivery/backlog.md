@@ -238,8 +238,8 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
 | [#422](https://github.com/RichStanton/GRACy-NG/issues/422) | Assembly: a genome can start with up to 2.4 kb of *c* repeat before its terminal *a*, and the end check calls it complete (found on #417's S9): the end check's shortfall goes negative but only a missing end is reported; in the 1.0 clinical run S12 (−1,656) and S8 (−1,189), and #417's trimmed S9 (−2,082) — grilled 2026-12-20: warn, don't trim; an **overlong end** is a shortfall below −1,000 at either end (the 320 published genomes: natural ones −717 or more, only BACs and two engineered constructs flagged); hint split at 3 kb — built on `fix-422`: gate flags S8, S12 and #417's trimmed S9 only, 14 published genomes (12 opened-elsewhere BAC-type clones, 2 engineered) | — | ✅ closed (PR #423) |
 | [#425](https://github.com/RichStanton/GRACy-NG/issues/425) | One-command pipeline: `run_table.tsv`, a row per sample and a column per stage, each stage's result with key figures (reads, host share, kept; genome length and N; coverage, breadth, genes called; SNPs) and its log's path; `run_summary.tsv` unchanged — `ready-for-agent` | — | ✅ closed (PR #426) |
 | [#427](https://github.com/RichStanton/GRACy-NG/issues/427) | Assembly: `getBestAssembly.py` crashes (`IndexError`) when a SPAdes run gives a single scaffold (S4 in the 1.0.1 clinical run) — grilled 2026-12-22: an empty `scaffolds.fasta` crashes too; one `SeqIO` reader for lengths, N50 and N (the choice by N50 unchanged; `LongestScaffold` made true); a run that leaves no scaffolds counts as a failed run (`no scaffolds`); bar: unit tests, assembly goldens unchanged, S4 re-run for real, either outcome — `ready-for-agent` | — | open |
-| [#429](https://github.com/RichStanton/GRACy-NG/issues/429) | Assembly: `joinScaffolds_careful.py` crashes with `KeyError: ''` in `greedyElongation` when cd-hit clusters nothing, and the gap is left open (23 attempts in the Dec2025 clinical run) — `needs-triage` | — | open |
-| [#430](https://github.com/RichStanton/GRACy-NG/issues/430) | Assembly: both gap joiners crash on `makeblastdb` when cap3 returns no contigs and `tempScaffold.fasta` holds an empty sequence, and the gap is left open (40 attempts in the Dec2025 clinical run) — `needs-triage` | — | open |
+| [#429](https://github.com/RichStanton/GRACy-NG/issues/429) | Assembly: `joinScaffolds_careful.py` crashes with `KeyError: ''` in `greedyElongation` when cd-hit clusters nothing, and the gap is left open (23 attempts in the Dec2025 clinical run) — grilled 2026-12-23: guard early in `greedyElongation` (empty `unmapped.fasta` → return unchanged, cd-hit not run); `both failed` and the ignored `joined_W_WARNING_*` file stay out of scope; one PR with #430; bar: unit tests with faked tools (red first), assembly goldens unchanged — `ready-for-agent` | — | open |
+| [#430](https://github.com/RichStanton/GRACy-NG/issues/430) | Assembly: both gap joiners crash on `makeblastdb` when cap3 returns no contigs and `tempScaffold.fasta` holds an empty sequence, and the gap is left open (40 attempts in the Dec2025 clinical run) — grilled 2026-12-23: only two call sites are reachable (`careful:189`, `js:123`); guard in the joiners, `toolrunner` keeps failing loudly (ADR-0004 decision 1); one PR with #429 — `ready-for-agent` | — | open |
 | [#119](https://github.com/RichStanton/GRACy-NG/issues/119) | Use the tool's name, "Genome Reconstruction and Annotation of Cytomegalovirus" (README, CLAUDE.md, ARCHITECTURE.md; historical copies left) — `ready-for-agent` | — | ✅ closed (PR #120) |
 
 ## Status
@@ -601,6 +601,15 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
   - **#425** merged (PR #426, 2026-12-22): `run_table.tsv` beside `run_summary.tsv`. The 1.0.1 clinical run ended
     before the merge, so its table was built afterwards with the PR's code from the run's record, and placed in the run
     folder at the maintainer's request (25 rows; every log path resolves).
+  - **#429** and **#430** grilled (2026-12-23): `ready-for-agent`, decisions on the issues. **The completeness
+    claim they were filed with is wrong and was corrected on both.** Stage 5 was re-run from the files a completed
+    sample keeps, on master and with the guards, for S8, S2 and S7 (the master arm reproduces the clinical run
+    exactly — same `notRefined.txt`, same scaffold SHA): **no gap closed, no genome changed, no extra run time**
+    (12 vs 13 minutes on S8), including the two attempts that had elongated 3.6 kb and 5.9 kb before crashing.
+    cd-hit clustering nothing and cap3 returning no contigs are the same condition as the elongation giving up,
+    so a guard takes the dead-end path the script would have taken anyway. Kept as work for the swallowed
+    tracebacks alone (63 a run) and the diagnosis they hide. Glossary: **Flank** and **Elongation** (*extension*
+    under avoid). No ADR.
   - **#429** and **#430** filed (2026-12-23, `needs-triage`) from the Dec2025 clinical run's logs: the two crashes in the
     gap-filling elongation loop. #429 is cd-hit's empty cluster file read as data (`clusters[""]`, the guard on the next
     line); #430 is `makeblastdb` on an empty `tempScaffold.fasta` after a cap3 round with no contigs, in both joiners

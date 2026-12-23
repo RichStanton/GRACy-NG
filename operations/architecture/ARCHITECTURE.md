@@ -87,6 +87,14 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
   an estimate. Gap filling (stages 3 and 6) works on N blocks, and a **gap** left open is delivered as one.
   Two N blocks fewer than 50 bases apart are joined into one before gap filling (#383). (Not "N range" or
   "N run".)
+- **Flank**: one of the two 1,000-base stretches a gap's joiners anchor to, each ending 500 bases short
+  of the gap: the bases nearest a gap are themselves thinly covered, so they are left out. Stage 5 names
+  a flank by its position in the scaffold it was cut from, which is how a joined piece and the files
+  behind an open gap are named. (Not "shoulder", "edge" or "window".)
+- **Elongation**: the walk stage 5 makes from one **flank** towards the other, a cycle at a time, each
+  cycle adding the reads that hang off the end of what it has built so far. A gap is **closed** when the
+  elongated piece reaches the far flank and the two are fused; elongation that reaches nothing new ends,
+  and the gap is left open. (Not "extension", the word some log lines still use.)
 - **Low-coverage stretch**: a part of a genome that fewer than 10 reads cover. In assembly, the delivered
   genome, counting the assembly reads or the fill reads, whichever are more (#297); it is listed beside the
   genome and is `N` in the **masked copy**. A **gap** is what stage 5 finds and tries to close (fewer than 3
