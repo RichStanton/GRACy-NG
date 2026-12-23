@@ -1,4 +1,4 @@
-"""The fork's name and version (#394, ADR-0013): GRACy-NG, version 1.0.0.
+"""The fork's name and version (#394, ADR-0013): GRACy-NG, versioned from 1.0.0.
 
 The version is written once, in pyproject.toml; CITATION.cff and the manual's PDF give the same one. The name
 users see is GRACy-NG: the README, the manual, the citation and the launcher's window. Files keep their names.
@@ -26,9 +26,10 @@ def project(key):
 
 
 class TheVersion(unittest.TestCase):
-    def test_pyproject_names_gracy_ng_version_1_0_0(self):
+    def test_pyproject_names_gracy_ng_and_a_semantic_version(self):
         self.assertEqual(project("name"), NAME)
-        self.assertEqual(project("version"), "1.0.0")
+        # Any version, so a release changes pyproject.toml and CITATION.cff only (ADR-0013).
+        self.assertRegex(project("version"), r"\A[1-9]\d*\.\d+\.\d+\Z")
 
     def test_citation_cff_gives_the_same_name_and_version(self):
         cff = read("CITATION.cff")
