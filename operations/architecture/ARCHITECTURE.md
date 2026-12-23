@@ -87,10 +87,11 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
   an estimate. Gap filling (stages 3 and 6) works on N blocks, and a **gap** left open is delivered as one.
   Two N blocks fewer than 50 bases apart are joined into one before gap filling (#383). (Not "N range" or
   "N run".)
-- **Flank**: one of the two 1,000-base stretches a gap's joiners anchor to, each ending 500 bases short
-  of the gap: the bases nearest a gap are themselves thinly covered, so they are left out. Stage 5 names
-  a flank by its position in the scaffold it was cut from, which is how a joined piece and the files
-  behind an open gap are named. (Not "shoulder", "edge" or "window".)
+- **Flank**: one of the two 1 kb stretches of genome a gap's joiners work from, one on each side of
+  the gap and each ending 500 bases short of it: the bases nearest a gap are themselves thinly covered,
+  so they are left out. Stage 5 names a flank by its position in the scaffold it was cut from, which is
+  how a **joined piece** and the files behind an open gap are named. (Not "shoulder", "edge", "window",
+  "seed", "termini" or "scaffold end".)
 - **Elongation**: the walk stage 5 makes from one **flank** towards the other, a cycle at a time, each
   cycle adding the reads that hang off the end of what it has built so far. A gap is **closed** when the
   elongated piece reaches the far flank and the two are fused; elongation that reaches nothing new ends,
@@ -147,10 +148,6 @@ Terms used in code, logs, UI and docs. Use these, not synonyms.
   warning; a problem with the user's files is a failure (#289). A sample's warnings are listed in its
   `logFile.log` (annotation's in its warnings file) and summed up in the batch summary; a sample with warnings still counts as completed.
   (Not "error" or "issue"; a failed sample has a FAILED marker, not warnings.)
-- **Flank**: the 1 kb of genome on each side of a gap, 500 bp out from it, that the joiners work
-  from: they grow a joined piece from the left flank until it reaches the right flank. A joined piece
-  is used only if it starts in the left flank and ends in the right one. (Not "seed", "termini" or
-  "scaffold end".)
 - **Joined piece**: the sequence a joiner builds across a gap from the fill reads, running from the
   left flank to the right one; stage 5 splices it into the genome to close the gap, unless it is too
   short to use or doesn't start and end in its flanks. (Not "new bit" or "filled region".)
