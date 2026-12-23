@@ -240,6 +240,7 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
 | [#427](https://github.com/RichStanton/GRACy-NG/issues/427) | Assembly: `getBestAssembly.py` crashes (`IndexError`) when a SPAdes run gives a single scaffold (S4 in the 1.0.1 clinical run) — grilled 2026-12-22: an empty `scaffolds.fasta` crashes too; one `SeqIO` reader for lengths, N50 and N (the choice by N50 unchanged; `LongestScaffold` made true); a run that leaves no scaffolds counts as a failed run (`no scaffolds`); bar: unit tests, assembly goldens unchanged, S4 re-run for real, either outcome — `ready-for-agent` | — | open |
 | [#429](https://github.com/RichStanton/GRACy-NG/issues/429) | Assembly: `joinScaffolds_careful.py` crashes with `KeyError: ''` in `greedyElongation` when cd-hit clusters nothing, and the gap is left open (23 attempts in the Dec2025 clinical run) — grilled 2026-12-23: guard early in `greedyElongation` (empty `unmapped.fasta` → return unchanged, cd-hit not run); `both failed` and the ignored `joined_W_WARNING_*` file stay out of scope; one PR with #430; bar: unit tests with faked tools (red first), assembly goldens unchanged — `ready-for-agent` | — | open |
 | [#430](https://github.com/RichStanton/GRACy-NG/issues/430) | Assembly: both gap joiners crash on `makeblastdb` when cap3 returns no contigs and `tempScaffold.fasta` holds an empty sequence, and the gap is left open (40 attempts in the Dec2025 clinical run) — grilled 2026-12-23: only two call sites are reachable (`careful:189`, `js:123`); guard in the joiners, `toolrunner` keeps failing loudly (ADR-0004 decision 1); one PR with #429 — `ready-for-agent` | — | open |
+| [#431](https://github.com/RichStanton/GRACy-NG/issues/431) | Assembly: a sample too thin for the centre scaffold fails with a SPAdes stack trace (`Invalid kmer coverage histogram`, exit 21) instead of #407's `ScaffoldTooShort` message: `nothing_placed` matches only ragout's phrases, and SPAdes aborts earlier in `createCenterScaffold.py` (S13 in the Dec2025 run, 10 read pairs on the centre window); the sample fails either way, only the diagnosis changes — `needs-triage` | — | open |
 | [#119](https://github.com/RichStanton/GRACy-NG/issues/119) | Use the tool's name, "Genome Reconstruction and Annotation of Cytomegalovirus" (README, CLAUDE.md, ARCHITECTURE.md; historical copies left) — `ready-for-agent` | — | ✅ closed (PR #120) |
 
 ## Status
@@ -601,6 +602,11 @@ Issues: <https://github.com/RichStanton/GRACy-NG/issues>
   - **#425** merged (PR #426, 2026-12-22): `run_table.tsv` beside `run_summary.tsv`. The 1.0.1 clinical run ended
     before the merge, so its table was built afterwards with the PR's code from the run's record, and placed in the run
     folder at the maintainer's request (25 rows; every log path resolves).
+  - **#431** filed (2026-12-23, `needs-triage`) from the Dec2025 clinical run: S13 fails in stage 3 with a SPAdes
+    stack trace rather than #407's one-line reason. The same run's S11, failing for the same underlying reason
+    (almost no HCMV), gets the clear `ScaffoldTooShort` message, because ragout's no-contig phrases are the only
+    ones `scaffoldcheck.nothing_placed` knows. Outcome unchanged by any fix: S13 has 1,861 bp of contigs and can't
+    make a genome.
   - **#429** and **#430** grilled (2026-12-23): `ready-for-agent`, decisions on the issues. **The completeness
     claim they were filed with is wrong and was corrected on both.** Stage 5 was re-run from the files a completed
     sample keeps, on master and with the guards, for S8, S2 and S7 (the master arm reproduces the clinical run
