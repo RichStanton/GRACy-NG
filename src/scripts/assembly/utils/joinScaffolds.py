@@ -120,6 +120,13 @@ def greedyElongation(seq):
 		tempScaffold.write(">reference\n"+reference[-100:]+"\n")
 		tempScaffold.close()
 
+		if longestScaffold == "":
+			# cap3 assembled no contig from the reads at this flank, so there is nothing to orient
+			# and nothing to add: end the elongation with what has been built, rather than building a
+			# BLAST database from an empty sequence (#430). The caller leaves the gap open.
+			print("WARNING! ELONGATION STOPPED: cap3 assembled no contig")
+			return reference
+
 		runner.run("makeblastdb", "-in", "tempScaffold.fasta", "-dbtype", "nucl")
 		runner.run("blastn", "-query", "tempScaffold_query.fasta", "-db", "tempScaffold.fasta", "-outfmt", "6", "-num_threads", numThreads, "-dust", "no", "-soft_masking", "false", "-out", "tempScaffold_outputBlast.txt")
 		tempScaffold = open("tempScaffold_outputBlast.txt")

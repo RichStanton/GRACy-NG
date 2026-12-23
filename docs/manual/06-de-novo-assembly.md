@@ -367,7 +367,7 @@ Each line has the position of the gap in the delivered genome, and why it is sti
 
 | Reason | What it means |
 |:---|:---|
-| `… both failed` | Neither method could build across the gap. Usually there are no reads there. The log also shows error messages from the methods, which are normal in this case. |
+| `… both failed` | Neither method could build across the gap. Usually there are no reads there, and the log says which way each method ran out: `no read extends past this flank`, or `cap3 assembled no contig`. |
 | `within 3 kb of a genome end, not tried` | The methods need sequence on both sides, so gaps this close to an end are only reported. |
 | `joined piece …` | A sequence was built, but it was too short or didn't fit on both sides, so it wasn't used. |
 

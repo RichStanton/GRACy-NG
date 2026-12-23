@@ -72,6 +72,14 @@ def greedyElongation(seq):
 	unmappedSequences = {}
 	reference = str(seq)
 
+	# No read hangs off the end of what has been built, so there is nothing to elongate with: end the
+	# elongation here, as the dead ends below do, rather than clustering an empty file and reading a
+	# cluster that isn't there (#429). The caller leaves the gap open and reports it.
+	with open("unmapped.fasta") as unmappedFile:
+		nothingToElongateWith = not any(line.startswith(">") for line in unmappedFile)
+	if nothingToElongateWith:
+		print("WARNING! ELONGATION STOPPED: no read extends past this flank")
+		return reference
 
 	runner.run("cd-hit-est", "-d", "0", "-i", "unmapped.fasta", "-o", "unmapped_cdhit.fasta")
 
@@ -185,6 +193,13 @@ def greedyElongation(seq):
 		tempScaffold = open("tempScaffold_query.fasta","w")
 		tempScaffold.write(">reference\n"+reference[-100:]+"\n")
 		tempScaffold.close()
+
+		if longestScaffold == "":
+			# cap3 assembled no contig from the reads at this flank, so there is nothing to orient
+			# and nothing to add: end the elongation with what has been built, rather than building a
+			# BLAST database from an empty sequence (#430). The caller leaves the gap open.
+			print("WARNING! ELONGATION STOPPED: cap3 assembled no contig")
+			return reference
 
 		runner.run("makeblastdb", "-in", "tempScaffold.fasta", "-dbtype", "nucl")
 		runner.run("blastn", "-query", "tempScaffold_query.fasta", "-db", "tempScaffold.fasta", "-outfmt", "6", "-num_threads", numThreads, "-dust", "no", "-soft_masking", "false", "-out", "tempScaffold_outputBlast.txt")
