@@ -69,6 +69,16 @@ class TheFloor(unittest.TestCase):
             "none of the sample's contigs could be placed on the reference (a scaffold of at least "
             "150,000 bases is needed to build an HCMV genome); usually too few reads match HCMV")
 
+    def test_contigs_below_the_floor_say_so_without_mentioning_a_scaffold(self):
+        # the scaffolding step failed before any scaffold existed, so there is none to describe (#431)
+        self.assertEqual(
+            scaffoldcheck.contigs_too_short(1861),
+            "the sample's contigs hold only 1,861 known bases (at least 150,000 are needed to build an "
+            "HCMV genome); usually too few reads match HCMV")
+
+    def test_contigs_at_the_floor_are_not_too_short(self):
+        self.assertIsNone(scaffoldcheck.contigs_too_short(150000))
+
     def test_the_floor_is_the_shipped_one(self):
         """ADR-0015: 150,000 known bases, about 64% of Merlin, in the middle of the 49-91% gap."""
         self.assertEqual(scaffoldcheck.MIN_KNOWN_BASES, 150000)
@@ -121,6 +131,10 @@ class AStageThreeScaffold(BatchFolder):
             assemblyconf.load_all([self.conf("s", Reads_quality_filter="no", Denovo_assembly="no")]),
             self.settings(installation_directory=self.inst.dir), log=self.lines.append)[0]
 
+    def contigs(self, known):
+        """Give stage 2's contigs `known` known bases, the evidence #431's check measures."""
+        write_fasta(os.path.join(self.batch_dir, "s", "2_spadesAssembly", "scaffolds.fasta"), "A" * known)
+
     def ragout_fails(self, message):
         """Run stage 3 with a createCenterScaffold.py that dies the way ragout makes it: the tool's
         error reaches the pipeline in the failed run's stderr."""
@@ -145,11 +159,31 @@ class AStageThreeScaffold(BatchFolder):
         self.assertIn("none of the sample's contigs could be placed on the reference", result.reason)
 
     def test_any_other_ragout_failure_stays_a_plain_tool_error(self):
-        # not a thin sample: nothing should claim it was one
+        # not a thin sample: nothing should claim it was one. The contigs say so (#431) -- without them
+        # this sample is thin, and the check below would be reading an empty file, not a healthy one.
+        self.contigs(200000)
         result = self.ragout_fails("Some other ragout problem")
         self.assertFalse(result.ok)
         self.assertEqual(result.stage, "3 (scaffolding)")
         self.assertNotIn("could be placed", result.reason)
+        self.assertIn("exited 1", result.reason)
+
+    def test_a_tool_crash_on_a_thin_sample_fails_with_the_known_base_message(self):
+        # S13: SPAdes aborts on the centre read set before ragout runs, so none of ragout's phrases
+        # appear and no scaffold is ever written. The sample is thin, and should be told so (#431).
+        self.contigs(1861)
+        result = self.ragout_fails("spades.py failed (exit 21): Invalid kmer coverage histogram")
+        self.assertFalse(result.ok)
+        self.assertEqual(result.stage, "3 (scaffolding)")
+        self.assertIn("the sample's contigs hold only 1,861 known bases", result.reason)
+        self.assertNotIn("of the scaffold", result.reason)   # none was built
+
+    def test_a_tool_crash_on_a_sample_with_contigs_keeps_the_tool_s_error(self):
+        # the same crash on a healthy sample is a fault to investigate, not a thin sample
+        self.contigs(200000)
+        result = self.ragout_fails("spades.py failed (exit 21): Invalid kmer coverage histogram")
+        self.assertFalse(result.ok)
+        self.assertNotIn("the sample's contigs hold only", result.reason)
         self.assertIn("exited 1", result.reason)
 
     def test_a_short_scaffold_fails_the_sample_in_stage_3(self):

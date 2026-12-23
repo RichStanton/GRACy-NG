@@ -91,6 +91,7 @@ Only ENA submission takes gzipped reads, and it doesn't check them this way: ENA
 | Assembly | `SPAdes ran out of memory` | [Chapter 6](06-de-novo-assembly.md#if-a-sample-fails), and [Threads and memory](06-de-novo-assembly.md#threads-and-memory). |
 | Assembly | `ScaffoldTooShort: only 41,697 bases of the scaffold come from the sample's contigs …` | Too little of the genome assembled to build on: [chapter 6](06-de-novo-assembly.md#too-little-of-the-genome-assembled). |
 | Assembly | `ScaffoldTooShort: none of the sample's contigs could be placed on the reference …` | The same, with nothing placed at all: [chapter 6](06-de-novo-assembly.md#too-little-of-the-genome-assembled). |
+| Assembly | `ScaffoldTooShort: the sample's contigs hold only 1,861 known bases …` | The same, with too little assembled for the scaffolding step to finish: [chapter 6](06-de-novo-assembly.md#too-little-of-the-genome-assembled). |
 | Assembly | Stage 2 or 3 fails for another reason | Often too few HCMV reads: [chapter 6](06-de-novo-assembly.md#if-a-sample-fails). |
 | Annotation | `annotation takes one genome sequence per file` | [Chapter 7](07-annotation.md#inputs-and-settings). |
 | SNP calling | `the annotation and coding sequences don't belong to this reference genome` | [Chapter 8](08-snp-calling.md#the-three-reference-files). |

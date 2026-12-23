@@ -512,6 +512,7 @@ kept so you can look.
 |:---|:---|
 | **only 41,697 bases of the scaffold come from the sample's contigs (at least 150,000 are needed to build an HCMV genome)** | The contigs that could be placed cover too little of the genome. Anything built on this would be mostly borrowed sequence and `N`. |
 | **none of the sample's contigs could be placed on the reference** | No contig was long enough to place at all, so there is no scaffold. `tools.log` has what the scaffolder said. |
+| **the sample's contigs hold only 1,861 known bases (at least 150,000 are needed to build an HCMV genome)** | So little assembled that the scaffolding step could not run to the end, so there is no scaffold to measure: the figure is the contigs themselves. `tools.log` has the step's own error. |
 
 The figure counts only the bases your own contigs supplied — not the `N` between them, and not sequence
 borrowed from published genomes, which is added after the check. Usually the cause is too little HCMV in

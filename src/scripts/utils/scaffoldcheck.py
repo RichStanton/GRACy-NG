@@ -57,6 +57,18 @@ def too_short(found, minimum=MIN_KNOWN_BASES):
 	        "to build an HCMV genome); usually too few reads match HCMV".format(found, minimum))
 
 
+def contigs_too_short(found, minimum=MIN_KNOWN_BASES):
+	"""The message for contigs of `found` known bases, or None if they have enough.
+
+	For when the scaffolding step failed before a scaffold existed, so `too_short`'s wording would
+	describe one that was never built (#431): the sample's own contigs are what was measured.
+	"""
+	if found >= minimum:
+		return None
+	return ("the sample's contigs hold only {:,} known bases (at least {:,} are needed to build an "
+	        "HCMV genome); usually too few reads match HCMV".format(found, minimum))
+
+
 def check_scaffold(path, minimum=MIN_KNOWN_BASES):
 	"""Raise ScaffoldTooShort unless the scaffold at `path` holds `minimum` known bases."""
 	problem = too_short(known_bases_in(path), minimum)
